@@ -241,6 +241,19 @@
       color: var(--muted);
     }
 
+    .add-panel {
+      margin: 0 0 20px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(250,252,255,.88);
+    }
+    .add-panel h2 { margin: 0 0 14px; color: var(--navy); font-family: "Manrope", sans-serif; font-size: 18px; }
+    .add-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .add-grid .field { min-width: 0; }
+    .add-grid .field-wide { grid-column: span 2; }
+    .add-grid .primary-btn { margin-top: 0; align-self: end; }
+    .add-feedback { min-height: 18px; margin: 10px 0 0; color: #16845b; font-size: 13px; }
     .filters {
       display: grid;
       grid-template-columns: 1fr 180px;
@@ -301,6 +314,8 @@
       .dashboard-header { align-items: flex-start; flex-direction: column; }
       .stats { grid-template-columns: repeat(2, 1fr); }
       .filters { grid-template-columns: 1fr; }
+      .add-grid { grid-template-columns: 1fr 1fr; }
+      .add-grid .field-wide { grid-column: 1 / -1; }
       .topbar-inner { padding: 0 14px; }
     }
 
@@ -312,6 +327,8 @@
       .brand-mark { width: 42px; height: 42px; }
       .login-card { padding: 24px 16px; }
       .stats { grid-template-columns: repeat(2, 1fr); }
+      .add-grid { grid-template-columns: 1fr; }
+      .add-grid .field-wide { grid-column: auto; }
       .dashboard-actions { width: 100%; }
       .dashboard-actions button { flex: 1; }
     }
@@ -357,12 +374,27 @@
 
       <div class="stats" id="stats"></div>
 
+      <section class="add-panel" aria-labelledby="add-title">
+        <h2 id="add-title">Ajouter un participant</h2>
+        <form id="add-participant-form" class="add-grid">
+          <div class="field field-wide"><label for="new-full-name">Nom et prénom *</label><input id="new-full-name" name="fullName" required maxlength="120" autocomplete="name" placeholder="Nom complet"></div>
+          <div class="field"><label for="new-email">E-mail *</label><input id="new-email" name="email" type="email" required maxlength="160" autocomplete="email" placeholder="nom@exemple.com"></div>
+          <div class="field"><label for="new-phone">Téléphone *</label><input id="new-phone" name="phone" type="tel" required maxlength="30" autocomplete="tel" placeholder="06 00 00 00 00"></div>
+          <div class="field"><label for="new-class">Classe *</label><select id="new-class" name="studentClass" required><option value="">Sélectionner</option><option value="1BT">1BT</option><option value="2BT">2BT</option><option value="3BT">3BT</option><option value="1BTS">1BTS</option><option value="2BTS">2BTS</option></select></div>
+          <div class="field"><label for="new-group">Groupe *</label><select id="new-group" name="studentGroup" required disabled><option value="">Choisir une classe</option></select></div>
+          <div class="field field-wide"><label for="new-equipment">Équipement apporté</label><input id="new-equipment" name="equipment" maxlength="160" placeholder="Facultatif"></div>
+          <button class="primary-btn" type="submit">Ajouter le participant</button>
+        </form>
+        <p class="add-feedback" id="add-feedback" role="status" aria-live="polite"></p>
+      </section>
+
       <div class="filters">
         <input id="search-input" type="search" placeholder="Rechercher un nom, une e-mail ou un équipement">
         <select id="class-filter" aria-label="Filtrer par classe">
           <option value="">Toutes les classes</option>
           <option value="1BT">1BT</option>
           <option value="2BT">2BT</option>
+          <option value="3BT">3BT</option>
           <option value="1BTS">1BTS</option>
           <option value="2BTS">2BTS</option>
         </select>
@@ -393,7 +425,14 @@
       const ADMIN_CODE = "LPELIA2026";
       const STORAGE_KEY = "lpelia_robotics_registrations_v1";
       const CLASS_LIMIT = 5;
-      const CLASSES = ["1BT", "2BT", "1BTS", "2BTS"];
+      const CLASSES = ["1BT", "2BT", "3BT", "1BTS", "2BTS"];
+      const GROUPS_BY_CLASS = {
+        "1BT": ["G1", "G2", "G3", "G4"],
+        "2BT": ["G1", "G2", "G3"],
+        "3BT": ["G1", "G2"],
+        "1BTS": ["Groupe 1"],
+        "2BTS": ["Groupe 1"]
+      };
       const loginCard = document.getElementById("login-card");
       const dashboard = document.getElementById("dashboard");
       const loginForm = document.getElementById("login-form");
@@ -488,6 +527,66 @@
           </tr>
         `).join("");
       }
+
+      const addForm = document.getElementById("add-participant-form");
+      const newClass = document.getElementById("new-class");
+      const newGroup = document.getElementById("new-group");
+      const addFeedback = document.getElementById("add-feedback");
+
+      function populateAdminGroups(className) {
+        newGroup.innerHTML = "";
+        const groups = GROUPS_BY_CLASS[className] || [];
+        newGroup.disabled = groups.length === 0;
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = groups.length ? "Sélectionner" : "Choisir une classe";
+        newGroup.appendChild(placeholder);
+        groups.forEach((group) => {
+          const option = document.createElement("option");
+          option.value = group;
+          option.textContent = group;
+          newGroup.appendChild(option);
+        });
+      }
+      newClass.addEventListener("change", () => populateAdminGroups(newClass.value));
+
+      addForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const data = new FormData(addForm);
+        const fullName = String(data.get("fullName") || "").trim();
+        const email = String(data.get("email") || "").trim();
+        const phone = String(data.get("phone") || "").trim();
+        const studentClass = String(data.get("studentClass") || "");
+        const studentGroup = String(data.get("studentGroup") || "");
+        const equipment = String(data.get("equipment") || "").trim();
+        if (!fullName || !email || !phone || !GROUPS_BY_CLASS[studentClass] || !GROUPS_BY_CLASS[studentClass].includes(studentGroup)) {
+          addFeedback.style.color = "#b52e34";
+          addFeedback.textContent = "Vérifie les champs obligatoires et le groupe choisi.";
+          return;
+        }
+        const registrations = getRegistrations();
+        if (registrations.some((item) => item.studentClass === studentClass && item.fullName.toLowerCase() === fullName.toLowerCase())) {
+          addFeedback.style.color = "#b52e34";
+          addFeedback.textContent = "Ce participant est déjà enregistré dans cette classe.";
+          return;
+        }
+        if (registrations.filter((item) => item.studentClass === studentClass).length >= CLASS_LIMIT) {
+          addFeedback.style.color = "#b52e34";
+          addFeedback.textContent = "Cette classe a atteint sa limite de " + CLASS_LIMIT + " participants.";
+          return;
+        }
+        registrations.push({
+          id: "LP-" + Date.now().toString(36).toUpperCase().slice(-6),
+          fullName, email, phone, studentClass, studentGroup, equipment,
+          createdAt: new Date().toISOString(), addedByAdmin: true
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(registrations));
+        addForm.reset();
+        populateAdminGroups("");
+        addFeedback.style.color = "#16845b";
+        addFeedback.textContent = fullName + " a été ajouté avec succès.";
+        render();
+      });
 
       document.getElementById("search-input").addEventListener("input", applyFilters);
       document.getElementById("class-filter").addEventListener("change", applyFilters);
