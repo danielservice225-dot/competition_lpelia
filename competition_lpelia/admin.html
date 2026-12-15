@@ -421,213 +421,96 @@
   </main>
 
   <script>
-    (function () {
-      const ADMIN_CODE = "LPELIA2026";
-      const STORAGE_KEY = "lpelia_robotics_registrations_v1";
-      const CLASS_LIMIT = 5;
-      const CLASSES = ["1BT", "2BT", "3BT", "1BTS", "2BTS"];
-      const GROUPS_BY_CLASS = {
-        "1BT": ["G1", "G2", "G3", "G4"],
-        "2BT": ["G1", "G2", "G3"],
-        "3BT": ["G1", "G2"],
-        "1BTS": ["Groupe 1"],
-        "2BTS": ["Groupe 1"]
-      };
-      const loginCard = document.getElementById("login-card");
-      const dashboard = document.getElementById("dashboard");
-      const loginForm = document.getElementById("login-form");
-      const codeInput = document.getElementById("admin-code");
-      const loginError = document.getElementById("login-error");
-
-      function getRegistrations() {
-        try {
-          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        } catch (_) {
-          return [];
-        }
-      }
-
-      function showDashboard() {
-        loginCard.hidden = true;
-        dashboard.hidden = false;
-        render();
-      }
-
-      loginForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        if (codeInput.value === ADMIN_CODE) {
-          sessionStorage.setItem("lpelia_admin_session", "active");
-          loginError.textContent = "";
-          showDashboard();
-        } else {
-          loginError.textContent = "Code administrateur incorrect.";
-        }
-      });
-
-      if (sessionStorage.getItem("lpelia_admin_session") === "active") {
-        showDashboard();
-      }
-
-      function escapeHtml(value) {
-        return String(value || "")
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;")
-          .replaceAll(">", "&gt;");
-      }
-
-      function render() {
-        const registrations = getRegistrations();
-        const stats = document.getElementById("stats");
-        const totalSlots = CLASSES.length * CLASS_LIMIT;
-        const remaining = Math.max(0, totalSlots - registrations.length);
-
-        const totalCard = '<div class="stat-card"><span>Total inscrit</span><strong>' + registrations.length + '</strong><small>participants</small></div>';
-        const remainingCard = '<div class="stat-card"><span>Places restantes</span><strong>' + remaining + '</strong><small>sur 20</small></div>';
-        const classCards = CLASSES.map((className) => {
-          const count = registrations.filter((item) => item.studentClass === className).length;
-          return '<div class="stat-card"><span>' + className + '</span><strong>' + count + '</strong><small>/' + CLASS_LIMIT + ' places</small></div>';
-        }).join("");
-        stats.innerHTML = totalCard + remainingCard + classCards;
-
-        document.getElementById("dashboard-subtitle").textContent =
-          registrations.length + " inscription" + (registrations.length > 1 ? "s" : "") +
-          " enregistrée" + (registrations.length > 1 ? "s" : "");
-
-        applyFilters();
-      }
-
-      function applyFilters() {
-        const search = document.getElementById("search-input").value.trim().toLowerCase();
-        const selectedClass = document.getElementById("class-filter").value;
-        const registrations = getRegistrations().filter((item) => {
-          const matchesClass = !selectedClass || item.studentClass === selectedClass;
-          const haystack = [
-            item.fullName, item.email, item.phone, item.studentClass,
-            item.studentGroup, item.equipment
-          ].join(" ").toLowerCase();
-          return matchesClass && (!search || haystack.includes(search));
-        });
-
-        const body = document.getElementById("registrations-body");
-        if (!registrations.length) {
-          body.innerHTML = '<tr class="empty-row"><td colspan="8">Aucune inscription trouvée</td></tr>';
-          return;
-        }
-
-        body.innerHTML = registrations.map((item) => `
-          <tr>
-            <td>${escapeHtml(item.id)}</td>
-            <td>${escapeHtml(item.fullName)}</td>
-            <td>${escapeHtml(item.email)}</td>
-            <td>${escapeHtml(item.phone)}</td>
-            <td>${escapeHtml(item.studentClass)}</td>
-            <td>${escapeHtml(item.studentGroup)}</td>
-            <td>${escapeHtml(item.equipment)}</td>
-            <td><button class="row-delete" type="button" data-delete-id="${escapeHtml(item.id)}">Supprimer</button></td>
-          </tr>
-        `).join("");
-      }
-
-      const addForm = document.getElementById("add-participant-form");
-      const newClass = document.getElementById("new-class");
-      const newGroup = document.getElementById("new-group");
-      const addFeedback = document.getElementById("add-feedback");
-
-      function populateAdminGroups(className) {
-        newGroup.innerHTML = "";
-        const groups = GROUPS_BY_CLASS[className] || [];
-        newGroup.disabled = groups.length === 0;
-        const placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = groups.length ? "Sélectionner" : "Choisir une classe";
-        newGroup.appendChild(placeholder);
-        groups.forEach((group) => {
-          const option = document.createElement("option");
-          option.value = group;
-          option.textContent = group;
-          newGroup.appendChild(option);
-        });
-      }
-      newClass.addEventListener("change", () => populateAdminGroups(newClass.value));
-
-      addForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const data = new FormData(addForm);
-        const fullName = String(data.get("fullName") || "").trim();
-        const email = String(data.get("email") || "").trim();
-        const phone = String(data.get("phone") || "").trim();
-        const studentClass = String(data.get("studentClass") || "");
-        const studentGroup = String(data.get("studentGroup") || "");
-        const equipment = String(data.get("equipment") || "").trim();
-        if (!fullName || !email || !phone || !GROUPS_BY_CLASS[studentClass] || !GROUPS_BY_CLASS[studentClass].includes(studentGroup)) {
-          addFeedback.style.color = "#b52e34";
-          addFeedback.textContent = "Vérifie les champs obligatoires et le groupe choisi.";
-          return;
-        }
-        const registrations = getRegistrations();
-        if (registrations.some((item) => item.studentClass === studentClass && item.fullName.toLowerCase() === fullName.toLowerCase())) {
-          addFeedback.style.color = "#b52e34";
-          addFeedback.textContent = "Ce participant est déjà enregistré dans cette classe.";
-          return;
-        }
-        if (registrations.filter((item) => item.studentClass === studentClass).length >= CLASS_LIMIT) {
-          addFeedback.style.color = "#b52e34";
-          addFeedback.textContent = "Cette classe a atteint sa limite de " + CLASS_LIMIT + " participants.";
-          return;
-        }
-        registrations.push({
-          id: "LP-" + Date.now().toString(36).toUpperCase().slice(-6),
-          fullName, email, phone, studentClass, studentGroup, equipment,
-          createdAt: new Date().toISOString(), addedByAdmin: true
-        });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(registrations));
-        addForm.reset();
-        populateAdminGroups("");
-        addFeedback.style.color = "#16845b";
-        addFeedback.textContent = fullName + " a été ajouté avec succès.";
-        render();
-      });
-
-      document.getElementById("search-input").addEventListener("input", applyFilters);
-      document.getElementById("class-filter").addEventListener("change", applyFilters);
-      document.getElementById("refresh-btn").addEventListener("click", render);
-
-      document.getElementById("logout-btn").addEventListener("click", () => {
-        sessionStorage.removeItem("lpelia_admin_session");
-        dashboard.hidden = true;
-        loginCard.hidden = false;
-        codeInput.value = "";
-        codeInput.focus();
-      });
-
-      document.getElementById("registrations-body").addEventListener("click", (event) => {
-        const button = event.target.closest("[data-delete-id]");
-        if (!button) return;
-        if (!confirm("Supprimer cette inscription ?")) return;
-        const registrations = getRegistrations().filter((item) => item.id !== button.dataset.deleteId);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(registrations));
-        render();
-      });
-
-      document.getElementById("export-btn").addEventListener("click", () => {
-        const registrations = getRegistrations();
-        const headers = ["Référence","Nom","E-mail","Téléphone","Classe","Groupe","Équipement","Date"];
-        const rows = registrations.map((item) => [
-          item.id, item.fullName, item.email, item.phone,
-          item.studentClass, item.studentGroup, item.equipment, item.createdAt
-        ]);
-        const csv = [headers, ...rows]
-          .map((row) => row.map((value) => '"' + String(value || "").replaceAll('"', '""') + '"').join(","))
-          .join("\n");
-        const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "inscriptions-lpelia.csv";
-        link.click();
-        URL.revokeObjectURL(url);
-      });
-    })();
-  </script>
+(function () {
+  const API="api/index.php";
+  const CLASSES=["1BT","2BT","3BT","1BTS","2BTS"];
+  const GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["Groupe 1"],"2BTS":["Groupe 1"]};
+  let registrations=[];
+  const loginCard=document.getElementById("login-card"), dashboard=document.getElementById("dashboard");
+  const loginForm=document.getElementById("login-form"), codeInput=document.getElementById("admin-code");
+  const loginError=document.getElementById("login-error");
+  const addForm=document.getElementById("add-participant-form"), newClass=document.getElementById("new-class");
+  const newGroup=document.getElementById("new-group"), addFeedback=document.getElementById("add-feedback");
+  async function api(action,options={}) {
+    const response=await fetch(API+"?action="+encodeURIComponent(action),{
+      method:options.method||"GET",
+      headers:options.body?{"Content-Type":"application/json"}:{},
+      body:options.body?JSON.stringify(options.body):undefined,
+      credentials:"same-origin"
+    });
+    const data=await response.json().catch(()=>({success:false,message:"Réponse serveur invalide."}));
+    if(!response.ok||!data.success)throw new Error(data.message||"Erreur serveur.");
+    return data;
+  }
+  function escapeHtml(value){return String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");}
+  function showDashboard(){loginCard.hidden=true;dashboard.hidden=false;loadParticipants();}
+  async function loadParticipants(){
+    try{const data=await api("participants");registrations=data.participants;render();}
+    catch(error){if(error.message.includes("Authentification")){dashboard.hidden=true;loginCard.hidden=false;}else alert(error.message);}
+  }
+  loginForm.addEventListener("submit",async event=>{
+    event.preventDefault();loginError.textContent="";
+    try{await api("admin-login",{method:"POST",body:{password:codeInput.value}});codeInput.value="";showDashboard();}
+    catch(error){loginError.textContent=error.message||"Connexion impossible.";}
+  });
+  function render(){
+    const stats=document.getElementById("stats");
+    const total=registrations.length, totalSlots=CLASSES.length*5;
+    const totalCard='<div class="stat-card"><span>Total inscrit</span><strong>'+total+'</strong><small>participants</small></div>';
+    const remainingCard='<div class="stat-card"><span>Places restantes</span><strong>'+Math.max(0,totalSlots-total)+'</strong><small>sur '+totalSlots+'</small></div>';
+    const classCards=CLASSES.map(name=>{const count=registrations.filter(x=>x.studentClass===name).length;return '<div class="stat-card"><span>'+name+'</span><strong>'+count+'</strong><small>/5 places</small></div>';}).join("");
+    stats.innerHTML=totalCard+remainingCard+classCards;
+    document.getElementById("dashboard-subtitle").textContent=total+" inscription"+(total>1?"s":"")+" enregistrée"+(total>1?"s":"");
+    applyFilters();
+  }
+  function applyFilters(){
+    const search=document.getElementById("search-input").value.trim().toLowerCase();
+    const selected=document.getElementById("class-filter").value;
+    const filtered=registrations.filter(item=>{
+      const hay=[item.fullName,item.email,item.phone,item.studentClass,item.studentGroup,item.equipment].join(" ").toLowerCase();
+      return (!selected||item.studentClass===selected)&&(!search||hay.includes(search));
+    });
+    const body=document.getElementById("registrations-body");
+    if(!filtered.length){body.innerHTML='<tr class="empty-row"><td colspan="8">Aucune inscription trouvée</td></tr>';return;}
+    body.innerHTML=filtered.map(item=>'<tr><td>'+escapeHtml(item.id)+'</td><td>'+escapeHtml(item.fullName)+'</td><td>'+escapeHtml(item.email)+'</td><td>'+escapeHtml(item.phone)+'</td><td>'+escapeHtml(item.studentClass)+'</td><td>'+escapeHtml(item.studentGroup)+'</td><td>'+escapeHtml(item.equipment)+'</td><td><button class="row-delete" type="button" data-delete-id="'+escapeHtml(item.id)+'">Supprimer</button></td></tr>').join("");
+  }
+  function populateGroups(className){
+    newGroup.innerHTML="";const groups=GROUPS_BY_CLASS[className]||[];
+    newGroup.disabled=!groups.length;newGroup.add(new Option(groups.length?"Sélectionner":"Choisir une classe",""));
+    groups.forEach(group=>newGroup.add(new Option(group,group)));
+  }
+  newClass.addEventListener("change",()=>populateGroups(newClass.value));
+  addForm.addEventListener("submit",async event=>{
+    event.preventDefault();const data=new FormData(addForm);
+    const payload={fullName:String(data.get("fullName")||"").trim(),email:String(data.get("email")||"").trim(),phone:String(data.get("phone")||"").trim(),studentClass:String(data.get("studentClass")||""),studentGroup:String(data.get("studentGroup")||""),equipment:String(data.get("equipment")||"").trim()};
+    try{
+      const result=await api("admin-add",{method:"POST",body:payload});
+      addForm.reset();populateGroups("");addFeedback.style.color="#16845b";
+      addFeedback.textContent=result.participant.fullName+" a été ajouté avec succès.";
+      await loadParticipants();
+    }catch(error){addFeedback.style.color="#b52e34";addFeedback.textContent=error.message;}
+  });
+  document.getElementById("search-input").addEventListener("input",applyFilters);
+  document.getElementById("class-filter").addEventListener("change",applyFilters);
+  document.getElementById("refresh-btn").addEventListener("click",loadParticipants);
+  document.getElementById("logout-btn").addEventListener("click",async()=>{
+    try{await api("admin-logout",{method:"POST"});}catch(_){}
+    registrations=[];dashboard.hidden=true;loginCard.hidden=false;codeInput.value="";codeInput.focus();
+  });
+  document.getElementById("registrations-body").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-delete-id]");if(!button)return;
+    if(!confirm("Supprimer définitivement cette inscription ?"))return;
+    try{await api("admin-delete",{method:"POST",body:{id:button.dataset.deleteId}});await loadParticipants();}
+    catch(error){alert(error.message);}
+  });
+  document.getElementById("export-btn").addEventListener("click",()=>{
+    const headers=["Référence","Nom","E-mail","Téléphone","Classe","Groupe","Équipement","Date"];
+    const rows=registrations.map(x=>[x.id,x.fullName,x.email,x.phone,x.studentClass,x.studentGroup,x.equipment,x.createdAt]);
+    const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\n");
+    const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob);
+    const link=document.createElement("a");link.href=url;link.download="inscriptions-lpelia.csv";link.click();URL.revokeObjectURL(url);
+  });
+})();
+</script>
 </body>
 </html>
