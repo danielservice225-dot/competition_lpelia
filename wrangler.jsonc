@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "competition-lpelia",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./competition_lpelia"
+  }
+}
