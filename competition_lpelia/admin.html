@@ -332,6 +332,51 @@
       .dashboard-actions { width: 100%; }
       .dashboard-actions button { flex: 1; }
     }
+  
+/* Responsive adaptation — styles uniquement, sans modification du HTML ni du JavaScript */
+@media (max-width: 1000px) {
+  .stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .dashboard { padding: 22px; }
+}
+@media (max-width: 700px) {
+  .topbar { height: 64px; }
+  .topbar-inner { padding: 0 14px; gap: 10px; }
+  .brand { min-width: 0; gap: 8px; }
+  .brand-mark { width: 40px; height: 40px; flex: 0 0 40px; }
+  .brand-name { font-size: 12px; }
+  .back-link { font-size: 12px; white-space: nowrap; }
+  main { min-height: calc(100vh - 64px); display: block; padding: 20px 12px; }
+  .login-card { max-width: 100%; padding: 24px 18px; }
+  .dashboard { padding: 18px 13px; border-radius: 13px; }
+  .dashboard-header { align-items: stretch; flex-direction: column; gap: 12px; }
+  .dashboard-header h1 { font-size: 25px; }
+  .dashboard-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .dashboard-actions button { width: 100%; min-width: 0; padding: 0 9px; }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .stat-card { padding: 11px; }
+  .stat-card strong { font-size: 20px; }
+  .add-panel { padding: 14px; }
+  .add-grid { grid-template-columns: minmax(0,1fr); gap: 11px; }
+  .add-grid .field-wide { grid-column: auto; }
+  .add-grid .primary-btn { width: 100%; }
+  .filters { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 720px; }
+  th, td { padding: 10px; }
+}
+@media (max-width: 380px) {
+  .topbar-inner { padding: 0 9px; }
+  .brand-name { font-size: 10px; }
+  .back-link { font-size: 11px; }
+  .dashboard { padding: 15px 10px; }
+  .stats { gap: 6px; }
+  .stat-card span { font-size: 11px; }
+  .stat-card strong { font-size: 18px; }
+  .login-card { padding: 20px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
   </style>
 </head>
 <body>
