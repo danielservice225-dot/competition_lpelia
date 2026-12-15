@@ -981,6 +981,67 @@
         animation: none !important;
       }
     }
+  
+/* Responsive adaptation — styles uniquement, sans modification du HTML ni du JavaScript */
+@media (max-width: 1100px) {
+  .registration-layout { grid-template-columns: minmax(250px,.85fr) minmax(0,1.15fr); gap: 28px; }
+  .form-card { padding: 26px; }
+}
+@media (max-width: 900px) {
+  main { padding: 34px 20px; }
+  .registration-layout { grid-template-columns: minmax(0,1fr); max-width: 680px; gap: 24px; }
+  .intro { padding: 22px; }
+  .intro-description { max-width: 620px; }
+  .competition-photo { max-width: 280px; margin-top: 16px; aspect-ratio: 16 / 10; }
+  .form-card { padding: 28px; }
+}
+@media (max-width: 600px) {
+  .topbar { height: 64px; }
+  .topbar-inner { padding: 0 14px; gap: 10px; }
+  .brand { min-width: 0; gap: 8px; }
+  .brand-mark { width: 38px; height: 38px; flex: 0 0 38px; }
+  .brand-name { font-size: 12px; }
+  .topbar-actions { gap: 8px; }
+  .topbar-link { display: none; }
+  .admin-link { min-height: 34px; padding: 0 9px; font-size: 11px; white-space: nowrap; }
+  main { min-height: calc(100vh - 64px); padding: 20px 12px 30px; }
+  .festive-banner { padding: 12px 4px 16px; gap: 7px; }
+  .festive-tree { width: 25px; height: 25px; }
+  .festive-copy strong { font-size: 12px; }
+  .registration-layout { gap: 16px; }
+  .intro { padding: 18px 16px; border-radius: 14px; }
+  .eyebrow { margin-bottom: 12px; font-size: 11px; }
+  h1 { font-size: clamp(30px, 9vw, 42px); line-height: 1.08; margin-bottom: 10px; }
+  .intro-description { font-size: 14px; line-height: 1.55; }
+  .event-note { margin-top: 18px; padding-top: 15px; font-size: 12px; }
+  .competition-photo { max-width: 100%; aspect-ratio: 16 / 9; }
+  .form-card { padding: 20px 16px; border-radius: 14px; }
+  .form-heading { margin-bottom: 18px; padding-bottom: 15px; }
+  .form-heading h2 { font-size: 19px; }
+  .form-heading p { font-size: 13px; line-height: 1.45; }
+  .form-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .field-full { grid-column: auto; }
+  input, select { min-height: 48px; font-size: 16px; }
+  .check-row { font-size: 12px; line-height: 1.5; }
+  .submit-btn, .secondary-btn { min-height: 48px; }
+  .confirmation-card { padding: 26px 17px; }
+  .confirmation-card h2 { font-size: 22px; }
+  .summary { padding: 12px; }
+  .summary-row { gap: 10px; flex-wrap: wrap; }
+  .summary-value { overflow-wrap: anywhere; }
+  .christmas-lights { top: 64px; }
+  .snow-layer, .christmas-background { top: 64px; }
+}
+@media (max-width: 360px) {
+  .topbar-inner { padding: 0 9px; }
+  .brand-name { font-size: 10px; }
+  .admin-link { padding: 0 7px; font-size: 10px; }
+  .form-card { padding: 17px 12px; }
+  .intro { padding: 16px 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
   </style>
 </head>
 <body>
