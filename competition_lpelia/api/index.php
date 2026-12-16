@@ -92,7 +92,7 @@ function createParticipant(array $data, bool $byAdmin): array {
             $pdo->rollBack();
             respond(422, ['success' => false, 'message' => 'Classe inconnue.']);
         }
-        $duplicate = $pdo->prepare('SELECT id FROM participants WHERE LOWER(email) = ? OR REPLACE(phone, " ", "") = REPLACE(?, " ", "") LIMIT 1');
+        $duplicate = $pdo->prepare("SELECT id FROM participants WHERE LOWER(email) = ? OR REPLACE(phone, ' ', '') = REPLACE(?, ' ', '') LIMIT 1");
         $duplicate->execute([$email, $phone]);
         if ($duplicate->fetch()) {
             $pdo->rollBack();

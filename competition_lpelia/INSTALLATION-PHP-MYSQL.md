@@ -33,6 +33,7 @@ Le formulaire public et le tableau de bord admin utilisent maintenant l'API PHP 
 
 - GitHub Pages et Cloudflare Pages ne peuvent pas exécuter ce PHP. Le site doit être servi depuis l'hébergement PHP.
 - Ne jamais envoyer `api/config.php` sur GitHub. Le fichier est ignoré par le `.gitignore` du projet.
+- La connexion administrateur utilise le mot de passe défini dans `admin_password_hash`. Pour le réinitialiser, générer un nouveau hash avec `password_hash` et remplacer la valeur dans `api/config.php`.
 - Le code admin historique `LPELIA2026` n'est plus utilisé : le mot de passe est désormais vérifié côté serveur avec `password_verify`.
 - Les anciennes inscriptions enregistrées dans le `localStorage` d'un navigateur ne sont pas transférées automatiquement vers MySQL. Exporter l'ancien CSV et conserver une copie avant de basculer.
 - Avant l'ouverture au public, faire un test complet sur mobile et ordinateur et conserver une sauvegarde de la base.
