@@ -1169,7 +1169,7 @@ tbody tr:hover td { background: #f8faff; }
         </div>
         <div class="dashboard-actions">
           <button class="secondary-btn" id="refresh-btn" type="button">Actualiser</button>
-          <button class="secondary-btn" id="export-btn" type="button">Exporter CSV</button>
+          
           <button class="secondary-btn" id="export-excel-btn" type="button">Exporter Excel</button>
           <button class="danger-btn" id="logout-btn" type="button">Déconnexion</button>
         </div>
@@ -1249,8 +1249,6 @@ function formatExportDate(value){if(!value)return "—";const date=new Date(valu
 function exportRows(){return registrations.map((x,index)=>[index+1,x.id,x.fullName,x.email,x.phone,x.studentClass,x.studentGroup,x.equipment||"Non renseigné",formatExportDate(x.createdAt),x.addedByAdmin?"Ajouté par l’administration":"Inscription du participant"]);}
 const exportHeaders=["N°","Référence","Nom et prénom","Adresse e-mail","Téléphone","Classe","Groupe","Équipement apporté","Date d’inscription","Origine de l’inscription"];
 function downloadExport(content,type,filename){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function csvSafe(value){let text=String(value??"");if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
-document.getElementById("export-btn").addEventListener("click",()=>{const rows=exportRows(),csv=[exportHeaders,...rows].map(row=>row.map(csvSafe).join(";")).join("\r\n");downloadExport("\ufeff"+csv,"text/csv;charset=utf-8","LPELIA_ROBOTICS_liste_des_participants.csv");});
 document.getElementById("export-excel-btn").addEventListener("click",()=>{
 if(!window.XLSX){alert("Le module Excel n’a pas pu être chargé. Vérifie ta connexion Internet puis réessaie.");return;}
 const rows=exportRows(),wb=XLSX.utils.book_new(),data=[
