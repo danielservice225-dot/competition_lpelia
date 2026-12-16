@@ -119,7 +119,7 @@
     }
 
     p { color: var(--muted); line-height: 1.6; }
-    #login-panel > p, #recovery-panel > p { margin: 0; }
+    #login-panel > p { margin: 0; }
 
     .field { display: grid; gap: 7px; margin-top: 17px; }
 
@@ -269,18 +269,7 @@
         <div class="field"><label for="auth-email">Adresse e-mail</label><input id="auth-email" type="email" autocomplete="username" required placeholder="admin@exemple.com"></div>
         <div class="field"><label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Ton mot de passe"></div>
         <button id="auth-submit" type="submit">Se connecter</button>
-        <button id="forgot-password" class="text-button" type="button">Mot de passe oublié ? Recevoir un lien de réinitialisation</button>
         <p id="auth-feedback" role="alert" aria-live="polite"></p>
-      </form>
-    </section>
-    <section id="recovery-panel" hidden>
-      <h1>Nouveau mot de passe</h1>
-      <p>Choisis un nouveau mot de passe pour ton compte administrateur.</p>
-      <form id="recovery-form">
-        <div class="field"><label for="new-password">Nouveau mot de passe</label><input id="new-password" type="password" autocomplete="new-password" required minlength="8" placeholder="8 caractères minimum"></div>
-        <div class="field"><label for="confirm-password">Confirmer le mot de passe</label><input id="confirm-password" type="password" autocomplete="new-password" required minlength="8" placeholder="Répète le mot de passe"></div>
-        <button id="recovery-submit" type="submit">Enregistrer le mot de passe</button>
-        <p id="recovery-feedback" role="alert" aria-live="polite"></p>
       </form>
     </section>
     <a class="back" href="code.html">← Retour aux inscriptions</a>
