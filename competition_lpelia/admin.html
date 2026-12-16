@@ -1200,181 +1200,24 @@ tbody tr:hover td { background: #f8faff; }
   </aside>
   <div class="gemini-robot-stage" aria-hidden="true"><img src="gemini-svg.svg" alt=""></div>
   <script type="module">
-import { apiRequest } from "./api-client.js";
-
-const CLASSES = ["1BT", "2BT", "3BT", "1BTS", "2BTS"];
-const GROUPS_BY_CLASS = {
-  "1BT": ["G1", "G2", "G3", "G4"],
-  "2BT": ["G1", "G2", "G3"],
-  "3BT": ["G1", "G2"],
-  "1BTS": ["Groupe 1"],
-  "2BTS": ["Groupe 1"]
-};
-let registrations = [];
-
-const dashboard = document.getElementById("dashboard");
-const loginCard = document.getElementById("login-card");
-const addForm = document.getElementById("add-participant-form");
-const newClass = document.getElementById("new-class");
-const newGroup = document.getElementById("new-group");
-const addFeedback = document.getElementById("add-feedback");
-let classCapacities = Object.fromEntries(CLASSES.map((name) => [name, 5]));
-
-function esc(value) {
-  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
-}
-
-async function loadParticipants() {
-  const [{ participants }, { classes }] = await Promise.all([
-    apiRequest("participants"),
-    apiRequest("availability")
-  ]);
-  registrations = participants;
-  classCapacities = Object.fromEntries(classes.map((item) => [item.studentClass, Number(item.capacity)]));
-  render();
-}
-
-function render() {
-  const total = registrations.length;
-  const totalSlots = Object.values(classCapacities).reduce((sum, capacity) => sum + capacity, 0);
-  document.getElementById("stats").innerHTML =
-    '<div class="stat-card"><span>Total inscrit</span><strong>' + total + '</strong><small>participants</small></div>' +
-    '<div class="stat-card"><span>Places restantes</span><strong>' + Math.max(0, totalSlots - total) + '</strong><small>sur ' + totalSlots + '</small></div>' +
-    CLASSES.map((name) => '<div class="stat-card"><span>' + name + '</span><strong>' +
-      registrations.filter((item) => item.studentClass === name).length + '</strong><small>/' +
-      classCapacities[name] + ' places</small></div>').join("");
-  document.getElementById("dashboard-subtitle").textContent =
-    total + " inscription" + (total > 1 ? "s" : "") + " enregistrée" + (total > 1 ? "s" : "");
-  applyFilters();
-}
-
-function applyFilters() {
-  const query = document.getElementById("search-input").value.trim().toLowerCase();
-  const className = document.getElementById("class-filter").value;
-  const items = registrations.filter((item) =>
-    (!className || item.studentClass === className) &&
-    (!query || [item.fullName, item.email, item.phone, item.studentClass, item.studentGroup, item.equipment]
-      .join(" ").toLowerCase().includes(query))
-  );
-  const body = document.getElementById("registrations-body");
-  if (!items.length) {
-    body.innerHTML = '<tr class="empty-row"><td colspan="8">Aucune inscription trouvée</td></tr>';
-    return;
-  }
-  body.innerHTML = items.map((item) =>
-    '<tr><td>' + esc(item.id) + '</td><td>' + esc(item.fullName) + '</td><td>' +
-    esc(item.email) + '</td><td>' + esc(item.phone) + '</td><td>' + esc(item.studentClass) +
-    '</td><td>' + esc(item.studentGroup) + '</td><td>' + esc(item.equipment) +
-    '</td><td><button class="row-delete" type="button" data-delete-id="' + esc(item.id) +
-    '">Supprimer</button></td></tr>'
-  ).join("");
-}
-
-function populateGroups(className) {
-  newGroup.innerHTML = "";
-  const groups = GROUPS_BY_CLASS[className] || [];
-  newGroup.disabled = !groups.length;
-  newGroup.add(new Option(groups.length ? "Sélectionner" : "Choisir une classe", ""));
-  groups.forEach((group) => newGroup.add(new Option(group, group)));
-}
-
-async function init() {
-  try {
-    await loadParticipants();
-    loginCard.hidden = true;
-    dashboard.hidden = false;
-  } catch (error) {
-    if (error.status === 401) {
-      window.location.replace(new URL("auth.html", window.location.href).href);
-      return;
-    }
-    loginCard.querySelector("p").textContent =
-      error.message || "Impossible de charger les inscriptions. Réessaie.";
-  }
-}
-
-function redirectIfUnauthorized(error) {
-  if (error.status !== 401) return false;
-  window.location.replace(new URL("auth.html", window.location.href).href);
-  return true;
-}
-
-newClass.addEventListener("change", () => populateGroups(newClass.value));
-addForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const data = new FormData(addForm);
-  const participant = {
-    fullName: String(data.get("fullName") || "").trim(),
-    email: String(data.get("email") || "").trim().toLowerCase(),
-    phone: String(data.get("phone") || "").trim(),
-    studentClass: String(data.get("studentClass") || ""),
-    studentGroup: String(data.get("studentGroup") || ""),
-    equipment: String(data.get("equipment") || "").trim()
-  };
-  try {
-    await apiRequest("admin-add", { method: "POST", body: participant });
-    addForm.reset();
-    populateGroups("");
-    addFeedback.style.color = "#16845b";
-    addFeedback.textContent = participant.fullName + " a été ajouté avec succès.";
-    await loadParticipants();
-  } catch (error) {
-    if (redirectIfUnauthorized(error)) return;
-    addFeedback.style.color = "#b52e34";
-    addFeedback.textContent = error.message || "Ajout impossible.";
-  }
-});
-
-document.getElementById("search-input").addEventListener("input", applyFilters);
-document.getElementById("class-filter").addEventListener("change", applyFilters);
-document.getElementById("refresh-btn").addEventListener("click", async () => {
-  try {
-    await loadParticipants();
-  } catch (error) {
-    if (redirectIfUnauthorized(error)) return;
-    addFeedback.style.color = "#b52e34";
-    addFeedback.textContent = error.message || "Actualisation impossible.";
-  }
-});
-document.getElementById("registrations-body").addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-delete-id]");
-  if (!button || !confirm("Supprimer définitivement cette inscription ?")) return;
-  try {
-    await apiRequest("admin-delete", { method: "POST", body: { id: button.dataset.deleteId } });
-    await loadParticipants();
-  } catch (error) {
-    if (redirectIfUnauthorized(error)) return;
-    alert(error.message || "Suppression impossible.");
-  }
-});
-document.getElementById("export-btn").addEventListener("click", () => {
-  const headers = ["Référence", "Nom", "E-mail", "Téléphone", "Classe", "Groupe", "Équipement", "Date"];
-  const rows = registrations.map((item) => [
-    item.id, item.fullName, item.email, item.phone, item.studentClass,
-    item.studentGroup, item.equipment, item.createdAt
-  ]);
-  const csv = [headers, ...rows].map((row) =>
-    row.map((value) => '"' + String(value ?? "").replaceAll('"', '""') + '"').join(",")
-  ).join("\n");
-  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "inscriptions-lpelia.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-});
-document.getElementById("logout-btn").addEventListener("click", async () => {
-  try {
-    await apiRequest("admin-logout", { method: "POST", body: {} });
-  } catch (error) {
-    alert(error.message || "La déconnexion a échoué.");
-  }
-  window.location.replace(new URL("auth.html", window.location.href).href);
-});
-
+import { supabase } from "./supabase-client.js";
+(function(){
+const CLASSES=["1BT","2BT","3BT","1BTS","2BTS"],GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["Groupe 1"],"2BTS":["Groupe 1"]};let registrations=[];
+const dashboard=document.getElementById("dashboard"),addForm=document.getElementById("add-participant-form"),newClass=document.getElementById("new-class"),newGroup=document.getElementById("new-group"),addFeedback=document.getElementById("add-feedback");
+function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");}
+async function loadParticipants(){try{const {data,error}=await supabase.from("participants").select("id,reference_code,full_name,email,phone,student_class,student_group,equipment,created_at,added_by_admin").order("created_at",{ascending:false});if(error)throw error;registrations=(data||[]).map(x=>({uuid:x.id,id:x.reference_code,fullName:x.full_name,email:x.email,phone:x.phone,studentClass:x.student_class,studentGroup:x.student_group,equipment:x.equipment,createdAt:x.created_at}));render();}catch(e){alert("Chargement impossible : "+(e.message||"Erreur Supabase."));}}
+function render(){const total=registrations.length,totalSlots=CLASSES.length*5;document.getElementById("stats").innerHTML='<div class="stat-card"><span>Total inscrit</span><strong>'+total+'</strong><small>participants</small></div><div class="stat-card"><span>Places restantes</span><strong>'+Math.max(0,totalSlots-total)+'</strong><small>sur '+totalSlots+'</small></div>'+CLASSES.map(n=>'<div class="stat-card"><span>'+n+'</span><strong>'+registrations.filter(x=>x.studentClass===n).length+'</strong><small>/5 places</small></div>').join("");document.getElementById("dashboard-subtitle").textContent=total+" inscription"+(total>1?"s":"")+" enregistrée"+(total>1?"s":"");applyFilters();}
+function applyFilters(){const q=document.getElementById("search-input").value.trim().toLowerCase(),c=document.getElementById("class-filter").value,items=registrations.filter(x=>(!c||x.studentClass===c)&&(!q||[x.fullName,x.email,x.phone,x.studentClass,x.studentGroup,x.equipment].join(" ").toLowerCase().includes(q))),body=document.getElementById("registrations-body");if(!items.length){body.innerHTML='<tr class="empty-row"><td colspan="8">Aucune inscription trouvée</td></tr>';return;}body.innerHTML=items.map(x=>'<tr><td>'+esc(x.id)+'</td><td>'+esc(x.fullName)+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.studentClass)+'</td><td>'+esc(x.studentGroup)+'</td><td>'+esc(x.equipment)+'</td><td><button class="row-delete" type="button" data-delete-id="'+esc(x.uuid)+'">Supprimer</button></td></tr>').join("");}
+function populateGroups(c){newGroup.innerHTML="";const gs=GROUPS_BY_CLASS[c]||[];newGroup.disabled=!gs.length;newGroup.add(new Option(gs.length?"Sélectionner":"Choisir une classe",""));gs.forEach(g=>newGroup.add(new Option(g,g)));}
+async function init(){const {data:{session},error}=await supabase.auth.getSession();if(error||!session){location.replace(new URL("auth.html",location.href).href);return;}const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user){await supabase.auth.signOut();location.replace(new URL("auth.html",location.href).href);return;}const {data:profile,error:profileError}=await supabase.from("profiles").select("role").eq("id",user.id).single();if(profileError||profile?.role!=="admin"){await supabase.auth.signOut();location.replace(new URL("auth.html",location.href).href);return;}dashboard.hidden=false;await loadParticipants();}
+newClass.addEventListener("change",()=>populateGroups(newClass.value));
+addForm.addEventListener("submit",async ev=>{ev.preventDefault();const d=new FormData(addForm),p={reference_code:"LP-"+crypto.randomUUID().replaceAll("-","").slice(0,8).toUpperCase(),full_name:String(d.get("fullName")||"").trim(),email:String(d.get("email")||"").trim().toLowerCase(),phone:String(d.get("phone")||"").trim(),student_class:String(d.get("studentClass")||""),student_group:String(d.get("studentGroup")||""),equipment:String(d.get("equipment")||"").trim(),added_by_admin:true};try{const {error}=await supabase.from("participants").insert(p);if(error)throw error;addForm.reset();populateGroups("");addFeedback.style.color="#16845b";addFeedback.textContent=p.full_name+" a été ajouté avec succès.";await loadParticipants();}catch(e){addFeedback.style.color="#b52e34";addFeedback.textContent=e.message||"Ajout impossible."; }});
+document.getElementById("search-input").addEventListener("input",applyFilters);document.getElementById("class-filter").addEventListener("change",applyFilters);document.getElementById("refresh-btn").addEventListener("click",loadParticipants);
+document.getElementById("registrations-body").addEventListener("click",async ev=>{const b=ev.target.closest("[data-delete-id]");if(!b||!confirm("Supprimer définitivement cette inscription ?"))return;try{const {error}=await supabase.from("participants").delete().eq("id",b.dataset.deleteId);if(error)throw error;await loadParticipants();}catch(e){alert(e.message||"Suppression impossible.");}});
+document.getElementById("export-btn").addEventListener("click",()=>{const h=["Référence","Nom","E-mail","Téléphone","Classe","Groupe","Équipement","Date"],rows=registrations.map(x=>[x.id,x.fullName,x.email,x.phone,x.studentClass,x.studentGroup,x.equipment,x.createdAt]),csv=[h,...rows].map(r=>r.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\n"),blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="inscriptions-lpelia.csv";a.click();URL.revokeObjectURL(url);});
+document.getElementById("logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace(new URL("auth.html",location.href).href);});
 init();
+})();
 </script>
 </body>
 </html>
