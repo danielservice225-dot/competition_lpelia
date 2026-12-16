@@ -1,0 +1,191 @@
+.competition-photo.competition-carousel {
+  aspect-ratio: 4 / 3;
+  isolation: isolate;
+  border: 1px solid rgba(224, 185, 91, 0.72);
+  border-radius: 20px;
+  background: #10233f;
+  box-shadow: 0 18px 44px rgba(16, 35, 63, 0.2), 0 0 26px rgba(224, 185, 91, 0.12);
+}
+
+.competition-carousel .carousel-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 850ms ease, visibility 850ms ease;
+}
+
+.competition-carousel .carousel-slide::before {
+  position: absolute;
+  inset: -18px;
+  content: "";
+  background: var(--slide-image) center / cover no-repeat;
+  filter: blur(20px) brightness(0.48);
+  transform: scale(1.08);
+}
+
+.competition-carousel .carousel-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.competition-carousel .carousel-slide img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: scale(1);
+  transition: transform 6500ms ease-out;
+}
+
+.competition-carousel .carousel-slide.is-active img {
+  transform: scale(1.045);
+}
+
+.competition-carousel .carousel-shade {
+  position: absolute;
+  z-index: 2;
+  inset: 35% 0 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(8, 20, 38, 0.68));
+}
+
+.competition-carousel .photo-caption {
+  z-index: 3;
+  right: 12px;
+  bottom: 62px;
+  left: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.35;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.8);
+}
+
+.competition-carousel .carousel-controls {
+  position: absolute;
+  z-index: 4;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(9, 23, 42, 0.76);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.competition-carousel .carousel-controls button {
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.competition-carousel .carousel-controls button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.competition-carousel .carousel-controls button:active {
+  transform: scale(0.92);
+}
+
+.competition-carousel .carousel-controls button:focus-visible {
+  outline: 2px solid #f4d276;
+  outline-offset: 2px;
+}
+
+.competition-carousel .carousel-arrow {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.competition-carousel .carousel-indicators {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.competition-carousel .carousel-indicator {
+  position: relative;
+  width: 28px;
+  min-width: 28px;
+}
+
+.competition-carousel .carousel-indicator::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  content: "";
+  background: rgba(255, 255, 255, 0.55);
+  transition: width 180ms ease, background-color 180ms ease;
+}
+
+.competition-carousel .carousel-indicator[aria-current="true"]::before {
+  width: 16px;
+  border-radius: 999px;
+  background: #f4d276;
+}
+
+.competition-carousel .carousel-toggle {
+  min-width: 38px !important;
+  padding: 0 9px !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .competition-photo.competition-carousel {
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+  }
+
+  .competition-carousel .photo-caption {
+    bottom: 58px;
+    left: 12px;
+    font-size: 12px;
+  }
+
+  .competition-carousel .carousel-controls {
+    gap: 2px;
+  }
+
+  .competition-carousel .carousel-controls button {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .competition-carousel .carousel-indicator {
+    width: 25px;
+    min-width: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .competition-carousel .carousel-slide,
+  .competition-carousel .carousel-slide img,
+  .competition-carousel .carousel-controls button,
+  .competition-carousel .carousel-indicator::before {
+    transition: none;
+  }
+}

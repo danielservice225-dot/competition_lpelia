@@ -1109,6 +1109,8 @@ tbody tr:hover td { background: #f8faff; }
   .dashboard-actions button { font-size: 12px; }
 }
 </style>
+  <link rel="stylesheet" href="image-carousel.css">
+  <script src="image-carousel.js" defer></script>
 </head>
 <body>
   <div class="christmas-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -1125,7 +1127,33 @@ tbody tr:hover td { background: #f8faff; }
         <h1 id="admin-intro-title">Pilote le tournoi robotique.</h1>
         <p class="intro-description">Retrouve les inscriptions, suis les effectifs par classe et gère les participants depuis un seul espace sécurisé.</p>
         <div class="event-note"><span class="event-note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span>Tournoi interclasses 2026</span></div>
-        <figure class="competition-photo"><img src="image/competition.png" alt="Compétition de robotique LPELIA"><figcaption class="photo-caption">LPELIA Robotics</figcaption></figure>
+        <figure class="competition-photo competition-carousel" data-carousel role="region" aria-roledescription="carrousel" aria-label="Photos du club LPELIA Robotics">
+          <div class="carousel-slide is-active" data-caption="Deux élèves présentent leur projet électronique." aria-hidden="false">
+            <img src="image/IMAGE.jpeg" alt="Deux élèves présentent un projet électronique au club LPELIA." fetchpriority="high">
+          </div>
+          <div class="carousel-slide" data-caption="Les équipes font découvrir leurs projets au club." aria-hidden="true">
+            <img src="image/IMAGE2.jpeg" alt="Des élèves présentent leurs projets de robotique dans la salle du club." loading="lazy">
+          </div>
+          <div class="carousel-slide" data-caption="La robotique se construit en équipe." aria-hidden="true">
+            <img src="image/IMAGE3.jpeg" alt="Deux élèves posent avec leur réalisation électronique." loading="lazy">
+          </div>
+          <div class="carousel-slide" data-caption="Des projets imaginés et réalisés par les élèves." aria-hidden="true">
+            <img src="image/IMAGE4.jpeg" alt="Des membres du club présentent leurs projets devant le tableau." loading="lazy">
+          </div>
+          <div class="carousel-shade" aria-hidden="true"></div>
+          <figcaption class="photo-caption" data-carousel-caption aria-live="polite">Deux élèves présentent leur projet électronique.</figcaption>
+          <div class="carousel-controls" aria-label="Commandes du diaporama">
+            <button type="button" data-carousel-previous aria-label="Photo précédente"><span class="carousel-arrow" aria-hidden="true">&lsaquo;</span></button>
+            <div class="carousel-indicators" aria-label="Choisir une photo">
+              <button type="button" class="carousel-indicator" aria-label="Afficher la photo 1" aria-current="true"></button>
+              <button type="button" class="carousel-indicator" aria-label="Afficher la photo 2" aria-current="false"></button>
+              <button type="button" class="carousel-indicator" aria-label="Afficher la photo 3" aria-current="false"></button>
+              <button type="button" class="carousel-indicator" aria-label="Afficher la photo 4" aria-current="false"></button>
+            </div>
+            <button type="button" data-carousel-next aria-label="Photo suivante"><span class="carousel-arrow" aria-hidden="true">&rsaquo;</span></button>
+            <button type="button" class="carousel-toggle" data-carousel-toggle aria-label="Mettre le diaporama en pause">Pause</button>
+          </div>
+        </figure>
       </section>
       <section class="form-card login-card" id="login-card" aria-live="polite">
         <div class="eyebrow"><span class="eyebrow-dot"></span>Connexion sécurisée</div>
