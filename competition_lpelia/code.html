@@ -1235,7 +1235,7 @@
   <script type="module">
 import { supabase } from "./supabase-client.js";
 (function () {
-const GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["Groupe 1"],"2BTS":["Groupe 1"]};
+const GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["G1","G2","G3"],"2BTS":["G1","G2"]};
 const classSelect=document.getElementById("studentClass"),groupSelect=document.getElementById("studentGroup"),form=document.getElementById("registration-form"),registrationCard=document.getElementById("registration-card"),confirmationCard=document.getElementById("confirmation-card"),globalError=document.getElementById("form-global-error"),submitBtn=document.getElementById("submit-btn"),submitSpinner=document.getElementById("submit-spinner"),submitLabel=document.getElementById("submit-label"),submitArrow=document.getElementById("submit-arrow");
 let availability=[];
 function populateGroups(c){groupSelect.innerHTML="";const groups=GROUPS_BY_CLASS[c]||[];if(!groups.length){groupSelect.disabled=true;groupSelect.add(new Option("Choisis une classe",""));return;}groupSelect.disabled=false;groupSelect.add(new Option("Sélectionner",""));groups.forEach(g=>{const row=availability.find(x=>x.student_class===c&&x.student_group===g),remaining=row?Number(row.remaining):5;const o=new Option(remaining===0?g+" — complet":g+" — "+remaining+" place(s)",g);o.disabled=remaining===0;groupSelect.add(o);});}
