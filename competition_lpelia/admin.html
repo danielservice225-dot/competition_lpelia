@@ -1230,7 +1230,7 @@ tbody tr:hover td { background: #f8faff; }
   <script type="module">
 import { supabase } from "./supabase-client.js";
 (function(){
-const CLASSES=["1BT","2BT","3BT","1BTS","2BTS"],GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["Groupe 1"],"2BTS":["Groupe 1"]};let registrations=[],availability=[];
+const CLASSES=["1BT","2BT","3BT","1BTS","2BTS"],GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["G1","G2","G3"],"2BTS":["G1","G2"]};let registrations=[],availability=[];
 const dashboard=document.getElementById("dashboard"),addForm=document.getElementById("add-participant-form"),newClass=document.getElementById("new-class"),newGroup=document.getElementById("new-group"),addFeedback=document.getElementById("add-feedback");
 function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");}
 async function loadAvailability(){const {data,error}=await supabase.rpc("get_public_group_availability");if(error)throw error;availability=data||[];}
