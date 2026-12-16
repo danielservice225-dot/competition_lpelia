@@ -1111,6 +1111,7 @@ tbody tr:hover td { background: #f8faff; }
 </style>
   <link rel="stylesheet" href="image-carousel.css">
   <script src="image-carousel.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
 <body>
   <div class="christmas-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -1250,7 +1251,27 @@ const exportHeaders=["N°","Référence","Nom et prénom","Adresse e-mail","Tél
 function downloadExport(content,type,filename){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function csvSafe(value){let text=String(value??"");if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
 document.getElementById("export-btn").addEventListener("click",()=>{const rows=exportRows(),csv=[exportHeaders,...rows].map(row=>row.map(csvSafe).join(";")).join("\r\n");downloadExport("\ufeff"+csv,"text/csv;charset=utf-8","LPELIA_ROBOTICS_liste_des_participants.csv");});
-document.getElementById("export-excel-btn").addEventListener("click",()=>{const rows=exportRows(),tableRows=rows.map(row=>"<tr>"+row.map((cell,i)=>"<td"+(i===0?' class="center"':"")+">"+esc(cell)+"</td>").join("")+"</tr>").join("");const html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;color:#172033}h1{color:#10233f;font-size:20pt;margin-bottom:4px}.meta{color:#596579;font-size:10pt;margin-bottom:18px}table{border-collapse:collapse;width:100%}th{background:#173b68;color:#fff;font-weight:bold;text-align:left;padding:10px;border:1px solid #d6deea;white-space:nowrap}td{padding:8px;border:1px solid #d6deea;vertical-align:top;mso-number-format:"\\@";}tr:nth-child(even) td{background:#f2f6fc}.center{text-align:center}</style></head><body><h1>LPELIA ROBOTICS — Liste officielle des participants</h1><p class="meta">Registre des inscriptions à la compétition · Export du '+esc(formatExportDate(new Date().toISOString()))+' · Total : '+rows.length+' participant(s)</p><table><thead><tr>'+exportHeaders.map(h=>"<th>"+esc(h)+"</th>").join("")+'</tr></thead><tbody>'+tableRows+'</tbody></table></body></html>';downloadExport("\ufeff"+html,"application/vnd.ms-excel;charset=utf-8","LPELIA_ROBOTICS_liste_officielle_participants.xls");});
+document.getElementById("export-excel-btn").addEventListener("click",()=>{
+if(!window.XLSX){alert("Le module Excel n’a pas pu être chargé. Vérifie ta connexion Internet puis réessaie.");return;}
+const rows=exportRows(),wb=XLSX.utils.book_new(),data=[
+["LPELIA ROBOTICS — REGISTRE OFFICIEL DES PARTICIPANTS"],
+["Compétition interclasses · Liste complète des candidats · Export du "+formatExportDate(new Date().toISOString())],
+[],
+exportHeaders,
+...rows
+],ws=XLSX.utils.aoa_to_sheet(data);
+ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:9}},{s:{r:1,c:0},e:{r:1,c:9}}];
+ws["!cols"]=[{wch:7},{wch:20},{wch:30},{wch:34},{wch:19},{wch:13},{wch:12},{wch:30},{wch:23},{wch:32}];
+ws["!rows"]=[{hpt:34},{hpt:23},{hpt:9},{hpt:30},...rows.map(()=>({hpt:25}))];
+ws["!autofilter"]={ref:"A4:J"+(4+rows.length)};
+const navy="17365D",blue="D9EAF7",white="FFFFFF",line="D6DFEA";
+function styleCell(ref,style){if(ws[ref])ws[ref].s=style;}
+for(let c=0;c<10;c++){const col=XLSX.utils.encode_col(c);styleCell(col+"1",{font:{name:"Aptos Display",sz:18,bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},alignment:{vertical:"center",horizontal:"left"}});styleCell(col+"2",{font:{name:"Aptos",sz:10,italic:true,color:{rgb:"44546A"}},fill:{fgColor:{rgb:"EAF1F8"}},alignment:{vertical:"center"}});styleCell(col+"4",{font:{name:"Aptos",sz:10,bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border:{top:{style:"thin",color:{rgb:navy}},bottom:{style:"medium",color:{rgb:"4472C4"}},left:{style:"thin",color:{rgb:line}},right:{style:"thin",color:{rgb:line}}}});}
+for(let r=0;r<rows.length;r++){for(let c=0;c<10;c++){const ref=XLSX.utils.encode_cell({r:r+4,c}),cell=ws[ref];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"243247"}},fill:{fgColor:{rgb:r%2===0?white:blue}},alignment:{vertical:"center",horizontal:c===0?"center":"left",wrapText:c===2||c===3||c===7||c===9},border:{bottom:{style:"thin",color:{rgb:line}},left:{style:"thin",color:{rgb:line}},right:{style:"thin",color:{rgb:line}}}};if(c===0)cell.s.font={name:"Aptos",sz:10,bold:true,color:{rgb:navy}};}}
+XLSX.utils.book_append_sheet(wb,ws,"Participants");
+wb.Props={Title:"Registre officiel des participants — LPELIA ROBOTICS",Subject:"Liste des candidats inscrits à la compétition",Author:"LPELIA ROBOTICS",Company:"LPELIA ROBOTICS"};
+XLSX.writeFile(wb,"LPELIA_ROBOTICS_registre_officiel_participants.xlsx");
+});
 document.getElementById("logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace(new URL("auth.html",location.href).href);});
 init();window.setInterval(()=>{if(!document.hidden&&!dashboard.hidden)loadParticipants(false);},30000);
 })();
