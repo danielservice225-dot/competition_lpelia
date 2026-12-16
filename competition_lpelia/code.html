@@ -1043,6 +1043,22 @@
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
   </style>
+
+<style>
+@media print {
+  @page { size: A4; margin: 18mm; }
+  body { background:#fff !important; color:#172033 !important; }
+  .topbar,.christmas-lights,.christmas-background,.snow-layer,.festive-banner,.gemini-robot-stage,.intro,#registration-card,#back-home-btn,#print-receipt-btn { display:none !important; }
+  main { display:block !important; min-height:0 !important; padding:0 !important; }
+  .registration-layout { display:block !important; max-width:100% !important; }
+  #confirmation-card { display:block !important; max-width:100% !important; margin:0 !important; padding:0 !important; border:0 !important; box-shadow:none !important; background:#fff !important; text-align:left !important; }
+  #confirmation-card .success-icon { margin:0 0 18px !important; }
+  #confirmation-card h2 { font-size:26px !important; }
+  #confirmation-card .summary { border:1px solid #ccd6e5 !important; background:#fff !important; }
+  #confirmation-card .summary-row { break-inside:avoid; }
+  #summary-ref { font-size:17px !important; letter-spacing:.04em; }
+}
+</style>
 </head>
 <body>
   <div class="christmas-lights" aria-hidden="true">
@@ -1182,22 +1198,15 @@
               <span class="summary-label">Participant</span>
               <span class="summary-value" id="summary-name"></span>
             </div>
-            <div class="summary-row">
-              <span class="summary-label">Classe</span>
-              <span class="summary-value" id="summary-class"></span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-label">Groupe</span>
-              <span class="summary-value" id="summary-group"></span>
-            </div>
-            <div class="summary-row" id="summary-equipment-wrapper" hidden>
-              <span class="summary-label">Équipement</span>
-              <span class="summary-value" id="summary-equipment"></span>
-            </div>
+            <div class="summary-row"><span class="summary-label">Adresse e-mail</span><span class="summary-value" id="summary-email"></span></div>
+            <div class="summary-row"><span class="summary-label">Téléphone</span><span class="summary-value" id="summary-phone"></span></div>
+            <div class="summary-row"><span class="summary-label">Classe</span><span class="summary-value" id="summary-class"></span></div>
+            <div class="summary-row"><span class="summary-label">Groupe</span><span class="summary-value" id="summary-group"></span></div>
+            <div class="summary-row"><span class="summary-label">Date d'inscription</span><span class="summary-value" id="summary-date"></span></div>
+            <div class="summary-row" id="summary-equipment-wrapper" hidden><span class="summary-label">Équipement</span><span class="summary-value" id="summary-equipment"></span></div>
           </div>
-          <button id="back-home-btn" class="secondary-btn" type="button">
-            Nouvelle inscription
-          </button>
+          <button id="print-receipt-btn" class="submit-btn" type="button">Télécharger / Imprimer le reçu</button>
+          <button id="back-home-btn" class="secondary-btn" type="button">Nouvelle inscription</button>
         </div>
       </section>
     </div>
@@ -1228,16 +1237,18 @@ import { supabase } from "./supabase-client.js";
 (function () {
 const GROUPS_BY_CLASS={"1BT":["G1","G2","G3","G4"],"2BT":["G1","G2","G3"],"3BT":["G1","G2"],"1BTS":["Groupe 1"],"2BTS":["Groupe 1"]};
 const classSelect=document.getElementById("studentClass"),groupSelect=document.getElementById("studentGroup"),form=document.getElementById("registration-form"),registrationCard=document.getElementById("registration-card"),confirmationCard=document.getElementById("confirmation-card"),globalError=document.getElementById("form-global-error"),submitBtn=document.getElementById("submit-btn"),submitSpinner=document.getElementById("submit-spinner"),submitLabel=document.getElementById("submit-label"),submitArrow=document.getElementById("submit-arrow");
-function createReferenceCode(){const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);return "LP-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();}
-function populateGroups(c){groupSelect.innerHTML="";const groups=GROUPS_BY_CLASS[c];if(!groups){groupSelect.disabled=true;groupSelect.add(new Option("Choisis une classe",""));return;}groupSelect.disabled=false;groupSelect.add(new Option("Sélectionner",""));groups.forEach(g=>groupSelect.add(new Option(g,g)));}
-async function updateClassAvailability(){try{const [{data:classes,error:classError},{data:participants,error:participantsError}]=await Promise.all([supabase.from("competition_classes").select("class_name,capacity"),supabase.from("participants").select("student_class")]);if(classError)throw classError;if(participantsError)throw participantsError;const capacities=Object.fromEntries((classes||[]).map(item=>[item.class_name,Number(item.capacity)])),counts={};(participants||[]).forEach(item=>counts[item.student_class]=(counts[item.student_class]||0)+1);Array.from(classSelect.options).forEach(option=>{if(!option.value)return;const capacity=capacities[option.value],full=capacity!==undefined&&(counts[option.value]||0)>=capacity;option.disabled=Boolean(full);option.textContent=full?option.value+" — complet":option.value;});globalError.hidden=true;}catch(error){globalError.textContent="Impossible de vérifier les places disponibles. Tu peux quand même envoyer ton inscription.";globalError.hidden=false;}}
+let availability=[];
+function populateGroups(c){groupSelect.innerHTML="";const groups=GROUPS_BY_CLASS[c]||[];if(!groups.length){groupSelect.disabled=true;groupSelect.add(new Option("Choisis une classe",""));return;}groupSelect.disabled=false;groupSelect.add(new Option("Sélectionner",""));groups.forEach(g=>{const row=availability.find(x=>x.student_class===c&&x.student_group===g),remaining=row?Number(row.remaining):5;const o=new Option(remaining===0?g+" — complet":g+" — "+remaining+" place(s)",g);o.disabled=remaining===0;groupSelect.add(o);});}
+async function updateAvailability(){try{const {data,error}=await supabase.rpc("get_public_group_availability");if(error)throw error;availability=data||[];Array.from(classSelect.options).forEach(o=>{if(!o.value)return;const groups=GROUPS_BY_CLASS[o.value]||[],open=groups.some(g=>{const x=availability.find(r=>r.student_class===o.value&&r.student_group===g);return !x||Number(x.remaining)>0;});o.disabled=!open;o.textContent=open?o.value:o.value+" — complet";});if(classSelect.value&&classSelect.selectedOptions[0]?.disabled){classSelect.value="";populateGroups("");}else if(classSelect.value)populateGroups(classSelect.value);globalError.hidden=true;}catch(e){globalError.textContent="Impossible de vérifier les places disponibles. Réessaie dans quelques instants.";globalError.hidden=false;console.error(e);}}
 function clearFieldError(id){const f=document.getElementById(id),e=document.getElementById(id+"-error");if(f)f.removeAttribute("aria-invalid");if(e){e.textContent="";e.hidden=true;}}
 function showFieldError(id,m){const f=document.getElementById(id),e=document.getElementById(id+"-error");if(f)f.setAttribute("aria-invalid","true");if(e){e.textContent=m;e.hidden=false;}}
-function validateForm(){let ok=true;const n=document.getElementById("fullName").value.trim(),em=document.getElementById("email").value.trim(),p=document.getElementById("phone").value.trim(),confirmed=document.getElementById("confirmAccuracy").checked;["fullName","email","phone","studentClass","studentGroup","confirmAccuracy"].forEach(clearFieldError);if(n.length<3){showFieldError("fullName","Indique ton nom et ton prénom.");ok=false;}if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){showFieldError("email","Saisis une adresse e-mail valide.");ok=false;}if(p.replace(/\D/g,"").length<8){showFieldError("phone","Saisis un numéro de téléphone valide.");ok=false;}if(!classSelect.value){showFieldError("studentClass","Sélectionne ta classe.");ok=false;}if(!groupSelect.value){showFieldError("studentGroup","Sélectionne ton groupe.");ok=false;}if(!confirmed){showFieldError("confirmAccuracy","Confirme tes informations.");ok=false;}return ok;}
-classSelect.addEventListener("change",()=>{populateGroups(classSelect.value);clearFieldError("studentClass");clearFieldError("studentGroup");});updateClassAvailability();
+function validateForm(){let ok=true;const n=document.getElementById("fullName").value.trim(),em=document.getElementById("email").value.trim(),p=document.getElementById("phone").value.trim(),confirmed=document.getElementById("confirmAccuracy").checked;["fullName","email","phone","studentClass","studentGroup","confirmAccuracy"].forEach(clearFieldError);if(n.length<3){showFieldError("fullName","Indique ton nom et ton prénom.");ok=false;}if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){showFieldError("email","Saisis une adresse e-mail valide.");ok=false;}if(p.replace(/\D/g,"").length<8){showFieldError("phone","Saisis un numéro de téléphone valide.");ok=false;}if(!classSelect.value){showFieldError("studentClass","Sélectionne ta classe.");ok=false;}if(!groupSelect.value){showFieldError("studentGroup","Sélectionne un groupe disponible.");ok=false;}if(!confirmed){showFieldError("confirmAccuracy","Confirme tes informations.");ok=false;}return ok;}
+classSelect.addEventListener("change",()=>{populateGroups(classSelect.value);clearFieldError("studentClass");clearFieldError("studentGroup");});
 ["fullName","email","phone","studentClass","studentGroup","confirmAccuracy"].forEach(id=>{const f=document.getElementById(id);if(f){f.addEventListener("input",()=>clearFieldError(id));f.addEventListener("change",()=>clearFieldError(id));}});
-form.addEventListener("submit",async ev=>{ev.preventDefault();globalError.hidden=true;if(!validateForm())return;const p={reference_code:createReferenceCode(),full_name:document.getElementById("fullName").value.trim(),email:document.getElementById("email").value.trim().toLowerCase(),phone:document.getElementById("phone").value.trim(),student_class:classSelect.value,student_group:groupSelect.value,equipment:document.getElementById("equipment").value.trim(),added_by_admin:false};submitBtn.disabled=true;submitSpinner.hidden=false;submitArrow.hidden=true;submitLabel.textContent="Enregistrement...";try{const {error}=await supabase.from("participants").insert(p);if(error)throw error;document.getElementById("summary-ref").textContent=p.reference_code;document.getElementById("summary-name").textContent=p.full_name;document.getElementById("summary-class").textContent=p.student_class;document.getElementById("summary-group").textContent=p.student_group;const w=document.getElementById("summary-equipment-wrapper");if(p.equipment){document.getElementById("summary-equipment").textContent=p.equipment;w.hidden=false;}else w.hidden=true;registrationCard.hidden=true;confirmationCard.hidden=false;confirmationCard.scrollIntoView({behavior:"smooth",block:"center"});updateClassAvailability();}catch(e){const m=String(e.message||"");const message=m.toLowerCase().includes("limite")||m.includes("capacity")?"Cette classe a atteint sa limite de participants.":m.includes("duplicate")||m.includes("unique")?"Une inscription existe déjà avec cette adresse e-mail ou ce numéro.":"Impossible d’enregistrer l’inscription. Vérifie les informations et réessaie.";await updateClassAvailability();globalError.textContent=message;globalError.hidden=false;}finally{submitBtn.disabled=false;submitSpinner.hidden=true;submitArrow.hidden=false;submitLabel.textContent="Valider l'inscription";}});
-document.getElementById("back-home-btn").addEventListener("click",()=>{form.reset();populateGroups("");confirmationCard.hidden=true;registrationCard.hidden=false;document.getElementById("page-title").scrollIntoView({behavior:"smooth",block:"start"});});
+form.addEventListener("submit",async ev=>{ev.preventDefault();globalError.hidden=true;if(!validateForm())return;const p={full_name:document.getElementById("fullName").value.trim(),email:document.getElementById("email").value.trim().toLowerCase(),phone:document.getElementById("phone").value.trim(),student_class:classSelect.value,student_group:groupSelect.value,equipment:document.getElementById("equipment").value.trim()};submitBtn.disabled=true;submitSpinner.hidden=false;submitArrow.hidden=true;submitLabel.textContent="Enregistrement...";try{const {data,error}=await supabase.rpc("register_competition_participant",{p_full_name:p.full_name,p_email:p.email,p_phone:p.phone,p_student_class:p.student_class,p_student_group:p.student_group,p_equipment:p.equipment});if(error)throw error;const saved=data;document.getElementById("summary-ref").textContent=saved.reference_code;document.getElementById("summary-name").textContent=saved.full_name;document.getElementById("summary-email").textContent=saved.email;document.getElementById("summary-phone").textContent=saved.phone;document.getElementById("summary-class").textContent=saved.student_class;document.getElementById("summary-group").textContent=saved.student_group;document.getElementById("summary-date").textContent=new Date(saved.created_at).toLocaleString("fr-FR");const w=document.getElementById("summary-equipment-wrapper");if(saved.equipment){document.getElementById("summary-equipment").textContent=saved.equipment;w.hidden=false;}else w.hidden=true;registrationCard.hidden=true;confirmationCard.hidden=false;confirmationCard.scrollIntoView({behavior:"smooth",block:"center"});await updateAvailability();}catch(e){const m=String(e.message||"");const message=m.includes("5 participants")||m.toLowerCase().includes("limite")?"Ce groupe a atteint sa limite de 5 participants. Choisis un autre groupe.":m.toLowerCase().includes("duplicate")||m.toLowerCase().includes("unique")?"Une inscription similaire existe déjà. Contacte l'administration si nécessaire.":"Impossible d’enregistrer l’inscription : "+m;globalError.textContent=message;globalError.hidden=false;await updateAvailability();}finally{submitBtn.disabled=false;submitSpinner.hidden=true;submitArrow.hidden=false;submitLabel.textContent="Valider l'inscription";}});
+document.getElementById("print-receipt-btn").addEventListener("click",()=>window.print());
+document.getElementById("back-home-btn").addEventListener("click",()=>{form.reset();populateGroups("");confirmationCard.hidden=true;registrationCard.hidden=false;updateAvailability();document.getElementById("page-title").scrollIntoView({behavior:"smooth",block:"start"});});
+updateAvailability();
 })();
 </script>
 </body>
