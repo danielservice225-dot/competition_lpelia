@@ -17,21 +17,21 @@
       name: "Happy",
       label: "Écouter Happy",
       url: new URL("music/Pharrell%20Williams%20-%20Happy%20(Official%20Video).mp3", scriptUrl).href
-    }
-  ,
+    },
     {
       name: "APT.",
       label: "Écouter APT.",
       url: new URL("music/ROSE%CC%81%20%26%20Bruno%20Mars%20-%20APT.%20(Official%20Music%20Video).mp3", scriptUrl).href
-    },
+    }
   ];
 
   // Alterne la piste à chaque chargement de la page.
   const storageKey = "lpelia-competition-music-next-track";
   let selectedIndex = 0;
   try {
-    selectedIndex = Number(localStorage.getItem(storageKey)) === 1 ? 1 : 0;
-    localStorage.setItem(storageKey, String(selectedIndex === 0 ? 1 : 0));
+    const savedIndex = Number(localStorage.getItem(storageKey));
+    selectedIndex = Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < tracks.length ? savedIndex : 0;
+    localStorage.setItem(storageKey, String((selectedIndex + 1) % tracks.length));
   } catch (error) {
     console.warn("La mémorisation de l'alternance audio est indisponible.", error);
   }
