@@ -2,20 +2,22 @@
   "use strict";
 
   const toggle = document.getElementById("music-toggle");
-  if (!toggle) return;
+  const trackSelect = document.getElementById("music-track");
+  if (!toggle || !trackSelect) return;
 
-  // Résoudre le MP3 depuis l'emplacement du script, pas depuis l'URL
-  // courante de la page (qui peut être une route comme /code).
   const musicScript = document.querySelector('script[src*="competition-music.js"]');
   const scriptUrl = musicScript ? musicScript.src : window.location.href;
-  const audioUrl = new URL("music/competition-background.mp3", scriptUrl);
+  const tracks = {
+    competition: new URL("music/competition-background.mp3", scriptUrl).href,
+    happy: new URL("music/Pharrell%20Williams%20-%20Happy%20(Official%20Video).mp3", scriptUrl).href
+  };
 
   const audio = document.createElement("audio");
   audio.id = "competition-background-audio";
   audio.preload = "metadata";
   audio.loop = true;
   audio.volume = 0.35;
-  audio.src = audioUrl.href;
+  audio.src = tracks[trackSelect.value] || tracks.competition;
   audio.setAttribute("type", "audio/mpeg");
   document.body.appendChild(audio);
 
@@ -29,17 +31,9 @@
     toggle.disabled = loading;
   }
 
-  toggle.addEventListener("click", () => {
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-
-    // play() est appelé directement dans le clic/toucher pour respecter
-    // les règles d'activation audio des navigateurs mobiles et desktop.
+  function playAudio() {
     loading = true;
     updateToggle(false);
-
     const playback = audio.play();
     if (playback && typeof playback.then === "function") {
       playback.then(() => {
@@ -51,7 +45,7 @@
         if (label) label.textContent = "Réessayer la musique";
         console.error("Lecture audio impossible :", {
           error,
-          url: audio.currentSrc || audioUrl.href,
+          url: audio.currentSrc || audio.src,
           networkState: audio.networkState,
           readyState: audio.readyState
         });
@@ -60,23 +54,37 @@
       loading = false;
       updateToggle(!audio.paused);
     }
+  }
+
+  toggle.addEventListener("click", () => {
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    playAudio();
+  });
+
+  trackSelect.addEventListener("change", () => {
+    const wasPlaying = !audio.paused;
+    audio.pause();
+    audio.src = tracks[trackSelect.value] || tracks.competition;
+    audio.load();
+    if (wasPlaying) playAudio();
   });
 
   audio.addEventListener("play", () => {
     loading = false;
     updateToggle(true);
   });
-
   audio.addEventListener("pause", () => {
     loading = false;
     updateToggle(false);
   });
-
   audio.addEventListener("error", () => {
     loading = false;
     updateToggle(false);
     if (label) label.textContent = "Musique indisponible";
-    console.error("Fichier MP3 introuvable ou illisible :", audioUrl.href, audio.error);
+    console.error("Fichier MP3 introuvable ou illisible :", audio.currentSrc || audio.src, audio.error);
   });
 
   updateToggle(false);
