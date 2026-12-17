@@ -2,22 +2,18 @@
   "use strict";
 
   const toggle = document.getElementById("music-toggle");
-  const trackSelect = document.getElementById("music-track");
-  if (!toggle || !trackSelect) return;
+  if (!toggle) return;
 
   const musicScript = document.querySelector('script[src*="competition-music.js"]');
   const scriptUrl = musicScript ? musicScript.src : window.location.href;
-  const tracks = {
-    competition: new URL("music/competition-background.mp3", scriptUrl).href,
-    happy: new URL("music/Pharrell%20Williams%20-%20Happy%20(Official%20Video).mp3", scriptUrl).href
-  };
+  const happyTrack = new URL("music/Pharrell%20Williams%20-%20Happy%20(Official%20Video).mp3", scriptUrl).href;
 
   const audio = document.createElement("audio");
   audio.id = "competition-background-audio";
   audio.preload = "metadata";
   audio.loop = true;
   audio.volume = 0.35;
-  audio.src = tracks[trackSelect.value] || tracks.competition;
+  audio.src = happyTrack;
   audio.setAttribute("type", "audio/mpeg");
   document.body.appendChild(audio);
 
@@ -26,8 +22,8 @@
 
   function updateToggle(playing) {
     toggle.setAttribute("aria-pressed", String(playing));
-    toggle.setAttribute("aria-label", playing ? "Mettre la musique en pause" : "Écouter la musique");
-    if (label) label.textContent = playing ? "Mettre en pause" : "Écouter la musique";
+    toggle.setAttribute("aria-label", playing ? "Mettre la musique en pause" : "Écouter Pharrell Williams - Happy");
+    if (label) label.textContent = playing ? "Mettre en pause" : "Écouter Happy";
     toggle.disabled = loading;
   }
 
@@ -42,7 +38,7 @@
       }).catch((error) => {
         loading = false;
         updateToggle(false);
-        if (label) label.textContent = "Réessayer la musique";
+        if (label) label.textContent = "Réessayer Happy";
         console.error("Lecture audio impossible :", {
           error,
           url: audio.currentSrc || audio.src,
@@ -64,14 +60,6 @@
     playAudio();
   });
 
-  trackSelect.addEventListener("change", () => {
-    const wasPlaying = !audio.paused;
-    audio.pause();
-    audio.src = tracks[trackSelect.value] || tracks.competition;
-    audio.load();
-    if (wasPlaying) playAudio();
-  });
-
   audio.addEventListener("play", () => {
     loading = false;
     updateToggle(true);
@@ -84,7 +72,7 @@
     loading = false;
     updateToggle(false);
     if (label) label.textContent = "Musique indisponible";
-    console.error("Fichier MP3 introuvable ou illisible :", audio.currentSrc || audio.src, audio.error);
+    console.error("Fichier Happy introuvable ou illisible :", audio.currentSrc || audio.src, audio.error);
   });
 
   updateToggle(false);
