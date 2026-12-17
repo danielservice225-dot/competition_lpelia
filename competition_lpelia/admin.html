@@ -1374,6 +1374,8 @@ document.getElementById("export-excel-btn").addEventListener("click",async()=>{
     const logoBuffer=await logoResponse.arrayBuffer();
     const bytes=new Uint8Array(logoBuffer);let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
     const logoId=workbook.addImage({base64:"data:image/png;base64,"+btoa(binary),extension:"png"});
+    // La feuille nominative est créée en premier pour s’ouvrir dès l’ouverture du classeur.
+    const people=workbook.addWorksheet("Candidats",{properties:{tabColor:"F2C84B"}});
     const addBrand=(ws,endCol,title,subtitle)=>{
       // Colonne A réservée au blason : image carrée à dimensions fixes, sans étirement.
       ws.mergeCells(1,1,3,1);
@@ -1418,17 +1420,19 @@ document.getElementById("export-excel-btn").addEventListener("click",async()=>{
     styleBody(teamsSheet,6,5+registrations.length,[3,4,8,12,16,20,24]);
     teamsSheet.autoFilter={from:{row:5,column:1},to:{row:5+registrations.length,column:teamHeaders.length}};
     // Feuille 3 : base détaillée, un enregistrement par candidat
-    const people=workbook.addWorksheet("Candidats",{properties:{tabColor:"F2C84B"}});
     const peopleHeaders=["N°","Référence candidat","Référence équipe","Nom de l'équipe","Classe","Groupe","Nom et prénom","Téléphone","Statut","Équipement déclaré","Date d'inscription"];
-    people.columns=[{width:8},{width:22},{width:23},{width:25},{width:13},{width:12},{width:30},{width:19},{width:23},{width:30},{width:21}];
-    addBrand(people,peopleHeaders.length,"FICHIER DÉTAILLÉ DES CANDIDATS","Une ligne par candidat — toutes les données individuelles disponibles dans le registre.");
+    people.columns=[{width:6},{width:16},{width:16},{width:18},{width:8},{width:8},{width:24},{width:15},{width:19},{width:20},{width:17}];
+    addBrand(people,peopleHeaders.length,"REGISTRE NOMINATIF DES CANDIDATS","Liste complète — une ligne par participant, avec coordonnées et statut de compétition.");
+    people.views=[{state:"frozen",ySplit:5,zoomScale:80,showGridLines:false,activeCell:"A6",topLeftCell:"A6",tabSelected:true}];
+    people.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9};
+    people.properties.defaultRowHeight=23;
     people.getRow(5).values=peopleHeaders;styleHeader(people.getRow(5));
     registrations.forEach(t=>t.members.forEach((m,i)=>people.addRow([i+1,m.referenceCode||"",t.reference,t.teamName,t.studentClass,t.studentGroup,m.fullName,m.phone,m.isCompetitor?"COMPÉTITEUR SÉLECTIONNÉ":"PARTICIPANT",t.equipment||"",formatDate(t.createdAt)])));
     styleBody(people,6,5+totalCandidates,[1,5,6,9]);
     people.autoFilter={from:{row:5,column:1},to:{row:5+totalCandidates,column:peopleHeaders.length}};
     people.eachRow((row,rowNo)=>{if(rowNo>=6&&row.getCell(9).value==="COMPÉTITEUR SÉLECTIONNÉ"){row.getCell(9).font={bold:true,color:{argb:green}};row.getCell(9).fill={type:"pattern",pattern:"solid",fgColor:{argb:"EAF7F0"}};}});
-    // Ouvrir le classeur directement sur la liste individuelle des candidats (3e onglet).
-    workbook.views=[{activeTab:2,firstSheet:0,visibility:"visible"}];
+    // La feuille Candidats est la première feuille : elle s’ouvre par défaut.
+    workbook.views=[{activeTab:0,firstSheet:0,visibility:"visible"}];
     const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="LPELIA_ROBOTICS_Registre_Candidats_"+new Date().toISOString().slice(0,10)+".xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   }catch(e){console.error(e);alert("Export Excel impossible : "+(e.message||"Erreur inconnue."));}
   finally{button.disabled=false;button.textContent=original;}
