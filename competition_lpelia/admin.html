@@ -1347,7 +1347,7 @@ let registrations=[],availability=[];
 const dashboard=document.getElementById("dashboard"),addForm=document.getElementById("add-participant-form"),newClass=document.getElementById("new-class"),newGroup=document.getElementById("new-group"),addFeedback=document.getElementById("add-feedback");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function loadAvailability(){const {data,error}=await supabase.rpc("get_public_group_availability");if(error)throw error;availability=data||[];}
-async function loadParticipants(showError=true){try{const [{data,error}]=await Promise.all([supabase.from("participants").select("id,reference_code,team_reference,team_name,full_name,phone,is_competitor,student_class,student_group,equipment,created_at,added_by_admin").order("created_at",{ascending:false}),loadAvailability()]);if(error)throw error;const map=new Map();(data||[]).forEach(x=>{const key=x.team_reference||("LEGACY-"+x.reference_code);if(!map.has(key))map.set(key,{key,reference:x.team_reference||x.reference_code,teamName:x.team_name||"",studentClass:x.student_class,studentGroup:x.student_group,equipment:x.equipment,createdAt:x.created_at,addedByAdmin:x.added_by_admin===true,members:[],ids:[]});const team=map.get(key);team.members.push({id:x.id,fullName:x.full_name,phone:x.phone,isCompetitor:x.is_competitor===true});team.ids.push(x.id);});registrations=Array.from(map.values()).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));render();}catch(e){if(showError)alert("Chargement impossible : "+(e.message||"Erreur Supabase."));else console.error(e);}}
+async function loadParticipants(showError=true){try{const [{data,error}]=await Promise.all([supabase.from("participants").select("id,reference_code,team_reference,team_name,full_name,phone,is_competitor,student_class,student_group,equipment,created_at,added_by_admin").order("created_at",{ascending:false}),loadAvailability()]);if(error)throw error;const map=new Map();(data||[]).forEach(x=>{const key=x.team_reference||("LEGACY-"+x.reference_code);if(!map.has(key))map.set(key,{key,reference:x.team_reference||x.reference_code,teamName:x.team_name||"",studentClass:x.student_class,studentGroup:x.student_group,equipment:x.equipment,createdAt:x.created_at,addedByAdmin:x.added_by_admin===true,members:[],ids:[]});const team=map.get(key);team.members.push({id:x.id,referenceCode:x.reference_code||"",fullName:x.full_name,phone:x.phone,isCompetitor:x.is_competitor===true});team.ids.push(x.id);});registrations=Array.from(map.values()).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));render();}catch(e){if(showError)alert("Chargement impossible : "+(e.message||"Erreur Supabase."));else console.error(e);}}
 function render(){const candidates=registrations.reduce((n,t)=>n+t.members.length,0),teams=registrations.length,slots=availability.reduce((n,x)=>n+Number(x.capacity||5),0),remaining=availability.reduce((n,x)=>n+Number(x.remaining||0),0);const cards=['<div class="stat-card"><span>Équipes / inscriptions</span><strong>'+teams+'</strong><small>'+candidates+' participant(s) au total</small></div>','<div class="stat-card"><span>Places restantes</span><strong>'+remaining+'</strong><small>sur '+slots+' places</small></div>'];availability.forEach(x=>cards.push('<div class="stat-card"><span>'+esc(x.student_class)+' · '+esc(x.student_group)+'</span><strong>'+x.registered_count+'/5</strong><small>'+x.remaining+' place(s) restante(s)</small></div>'));document.getElementById("stats").innerHTML=cards.join("");document.getElementById("dashboard-subtitle").textContent=teams+" inscription(s) affichée(s) · "+candidates+" participant(s)";applyFilters();}
 function applyFilters(){const q=document.getElementById("search-input").value.trim().toLowerCase(),c=document.getElementById("class-filter").value,items=registrations.filter(t=>(!c||t.studentClass===c)&&(!q||[t.reference,t.teamName,t.studentClass,t.studentGroup,t.equipment,...t.members.flatMap(m=>[m.fullName,m.phone])].join(" ").toLowerCase().includes(q))),body=document.getElementById("registrations-body");if(!items.length){body.innerHTML='<tr class="empty-row"><td colspan="7">Aucune inscription trouvée</td></tr>';return;}body.innerHTML=items.map(t=>'<tr><td>'+esc(t.reference)+'</td><td>'+esc(t.teamName)+'</td><td>'+esc(t.studentClass)+'</td><td>'+esc(t.studentGroup)+'</td><td><details class="team-members-details"><summary><span class="team-members-count">'+t.members.length+' / 5 participants</span> — Voir les informations</summary>'+t.members.map((m,i)=>'<div class="team-member-line"><strong>Participant '+(i+1)+' : '+esc(m.fullName)+'</strong><br>'+esc(m.phone)+(m.isCompetitor?'<br><span class="competitor-badge">COMPÉTITEUR SÉLECTIONNÉ</span>':'')+'</div>').join("")+'</details></td><td>'+esc(new Date(t.createdAt).toLocaleString("fr-FR"))+'</td><td><button class="row-delete" type="button" data-delete-key="'+esc(t.key)+'">Supprimer</button></td></tr>').join("");}
 function populateGroups(c){newGroup.innerHTML="";const gs=GROUPS_BY_CLASS[c]||[];newGroup.disabled=!gs.length;newGroup.add(new Option(gs.length?"Sélectionner":"Choisir une classe",""));gs.forEach(g=>{const row=availability.find(x=>x.student_class===c&&x.student_group===g),remaining=row?Number(row.remaining):5,o=new Option(remaining<5?g+" — équipe impossible (places insuffisantes)":g+" — disponible",g);o.disabled=remaining<5;newGroup.add(o);});}
@@ -1375,17 +1375,20 @@ document.getElementById("export-excel-btn").addEventListener("click",async()=>{
     const bytes=new Uint8Array(logoBuffer);let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
     const logoId=workbook.addImage({base64:"data:image/png;base64,"+btoa(binary),extension:"png"});
     const addBrand=(ws,endCol,title,subtitle)=>{
-      ws.mergeCells(1,1,1,endCol);ws.getCell(1,1).value="LPELIA ROBOTICS  |  REGISTRE OFFICIEL DE LA COMPÉTITION";
-      ws.getCell(1,1).font={name:"Aptos Display",size:17,bold:true,color:{argb:white}};
-      ws.getCell(1,1).fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};
-      ws.getCell(1,1).alignment={vertical:"middle",horizontal:"center"};ws.getRow(1).height=34;
-      ws.mergeCells(2,1,2,endCol);ws.getCell(2,1).value=title;
-      ws.getCell(2,1).font={name:"Aptos Display",size:15,bold:true,color:{argb:navy}};
-      ws.getCell(2,1).alignment={vertical:"middle",horizontal:"center"};ws.getRow(2).height=27;
-      ws.mergeCells(3,1,3,endCol);ws.getCell(3,1).value=subtitle;
-      ws.getCell(3,1).font={name:"Aptos",size:10,color:{argb:muted},italic:true};
-      ws.getCell(3,1).alignment={vertical:"middle",horizontal:"center"};ws.getRow(3).height=21;
-      ws.addImage(logoId,{tl:{col:0.18,row:0.12},br:{col:1.02,row:0.88}});
+      // Colonne A réservée au blason : image carrée à dimensions fixes, sans étirement.
+      ws.mergeCells(1,1,3,1);
+      for(let r=1;r<=3;r++){ws.getCell(r,1).fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};ws.getCell(r,1).alignment={vertical:"middle",horizontal:"center"};}
+      ws.mergeCells(1,2,1,endCol);ws.getCell(1,2).value="LPELIA ROBOTICS  |  REGISTRE OFFICIEL DE LA COMPÉTITION";
+      ws.getCell(1,2).font={name:"Aptos Display",size:17,bold:true,color:{argb:white}};
+      ws.getCell(1,2).fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};
+      ws.getCell(1,2).alignment={vertical:"middle",horizontal:"center",wrapText:true};ws.getRow(1).height=52;
+      ws.mergeCells(2,2,2,endCol);ws.getCell(2,2).value=title;
+      ws.getCell(2,2).font={name:"Aptos Display",size:15,bold:true,color:{argb:navy}};
+      ws.getCell(2,2).alignment={vertical:"middle",horizontal:"center"};ws.getRow(2).height=27;
+      ws.mergeCells(3,2,3,endCol);ws.getCell(3,2).value=subtitle;
+      ws.getCell(3,2).font={name:"Aptos",size:10,color:{argb:muted},italic:true};
+      ws.getCell(3,2).alignment={vertical:"middle",horizontal:"center",wrapText:true};ws.getRow(3).height=24;
+      ws.addImage(logoId,{tl:{col:0.12,row:0.20},ext:{width:48,height:48}});
       ws.views=[{state:"frozen",ySplit:5}];
     };
     const styleHeader=row=>{row.height=30;row.eachCell(cell=>{cell.font={name:"Aptos",bold:true,color:{argb:white},size:10};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:blue}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border={bottom:{style:"medium",color:{argb:navy}}};});};
@@ -1407,23 +1410,23 @@ document.getElementById("export-excel-btn").addEventListener("click",async()=>{
     overview.getCell(overview.rowCount,1).font={italic:true,size:9,color:{argb:muted}};
     // Feuille 2 : une ligne complète par équipe
     const teamsSheet=workbook.addWorksheet("Équipes",{properties:{tabColor:"35BD82"}});
-    const teamHeaders=["Référence équipe","Nom de l'équipe","Classe","Groupe","Participant 1 — nom","Participant 1 — téléphone","Participant 1 — statut","Participant 2 — nom","Participant 2 — téléphone","Participant 2 — statut","Participant 3 — nom","Participant 3 — téléphone","Participant 3 — statut","Participant 4 — nom","Participant 4 — téléphone","Participant 4 — statut","Participant 5 — nom","Participant 5 — téléphone","Participant 5 — statut","Équipement déclaré","Date d'inscription"];
-    teamsSheet.columns=teamHeaders.map((h,i)=>({header:h,key:"c"+i,width:i===0?23:i===1?25:i===19?30:i===20?21:(i>=4&&i<=18?(i%3===1?25:i%3===2?19:18):14)}));
+    const teamHeaders=["Référence équipe","Nom de l'équipe","Classe","Groupe","Participant 1 — nom","Participant 1 — téléphone","Participant 1 — référence","Participant 1 — statut","Participant 2 — nom","Participant 2 — téléphone","Participant 2 — référence","Participant 2 — statut","Participant 3 — nom","Participant 3 — téléphone","Participant 3 — référence","Participant 3 — statut","Participant 4 — nom","Participant 4 — téléphone","Participant 4 — référence","Participant 4 — statut","Participant 5 — nom","Participant 5 — téléphone","Participant 5 — référence","Participant 5 — statut","Équipement déclaré","Date d'inscription"];
+    teamsSheet.columns=teamHeaders.map((h,i)=>({header:h,key:"c"+i,width:i===0?23:i===1?25:i===24?30:i===25?21:(i>=4&&i<=23?(i%4===0?25:i%4===1?19:i%4===2?22:18):14)}));
     addBrand(teamsSheet,teamHeaders.length,"REGISTRE DES ÉQUIPES","Une ligne par équipe — les cinq membres et leurs statuts sont détaillés ci-dessous.");
     teamsSheet.getRow(5).values=teamHeaders;styleHeader(teamsSheet.getRow(5));
-    registrations.forEach(t=>{const vals=[t.reference,t.teamName,t.studentClass,t.studentGroup];for(let i=0;i<5;i++){const m=t.members[i];vals.push(m?.fullName||"",m?.phone||"",m?(m.isCompetitor?"COMPÉTITEUR":"PARTICIPANT"):"");}vals.push(t.equipment||"",formatDate(t.createdAt));teamsSheet.addRow(vals);});
-    styleBody(teamsSheet,6,5+registrations.length,[3,4,7,10,13,16,19]);
+    registrations.forEach(t=>{const vals=[t.reference,t.teamName,t.studentClass,t.studentGroup];for(let i=0;i<5;i++){const m=t.members[i];vals.push(m?.fullName||"",m?.phone||"",m?.referenceCode||"",m?(m.isCompetitor?"COMPÉTITEUR":"PARTICIPANT"):"");}vals.push(t.equipment||"",formatDate(t.createdAt));teamsSheet.addRow(vals);});
+    styleBody(teamsSheet,6,5+registrations.length,[3,4,8,12,16,20,24]);
     teamsSheet.autoFilter={from:{row:5,column:1},to:{row:5+registrations.length,column:teamHeaders.length}};
     // Feuille 3 : base détaillée, un enregistrement par candidat
     const people=workbook.addWorksheet("Candidats",{properties:{tabColor:"F2C84B"}});
-    const peopleHeaders=["N°","Référence équipe","Nom de l'équipe","Classe","Groupe","Nom et prénom","Téléphone","Statut","Équipement déclaré","Date d'inscription"];
-    people.columns=[{width:8},{width:23},{width:25},{width:13},{width:12},{width:30},{width:19},{width:20},{width:30},{width:21}];
+    const peopleHeaders=["N°","Référence candidat","Référence équipe","Nom de l'équipe","Classe","Groupe","Nom et prénom","Téléphone","Statut","Équipement déclaré","Date d'inscription"];
+    people.columns=[{width:8},{width:22},{width:23},{width:25},{width:13},{width:12},{width:30},{width:19},{width:23},{width:30},{width:21}];
     addBrand(people,peopleHeaders.length,"FICHIER DÉTAILLÉ DES CANDIDATS","Une ligne par candidat — toutes les données individuelles disponibles dans le registre.");
     people.getRow(5).values=peopleHeaders;styleHeader(people.getRow(5));
-    registrations.forEach(t=>t.members.forEach((m,i)=>people.addRow([i+1,t.reference,t.teamName,t.studentClass,t.studentGroup,m.fullName,m.phone,m.isCompetitor?"COMPÉTITEUR SÉLECTIONNÉ":"PARTICIPANT",t.equipment||"",formatDate(t.createdAt)])));
-    styleBody(people,6,5+totalCandidates,[1,4,5,8]);
+    registrations.forEach(t=>t.members.forEach((m,i)=>people.addRow([i+1,m.referenceCode||"",t.reference,t.teamName,t.studentClass,t.studentGroup,m.fullName,m.phone,m.isCompetitor?"COMPÉTITEUR SÉLECTIONNÉ":"PARTICIPANT",t.equipment||"",formatDate(t.createdAt)])));
+    styleBody(people,6,5+totalCandidates,[1,5,6,9]);
     people.autoFilter={from:{row:5,column:1},to:{row:5+totalCandidates,column:peopleHeaders.length}};
-    people.eachRow((row,rowNo)=>{if(rowNo>=6&&row.getCell(8).value==="COMPÉTITEUR SÉLECTIONNÉ"){row.getCell(8).font={bold:true,color:{argb:green}};row.getCell(8).fill={type:"pattern",pattern:"solid",fgColor:{argb:"EAF7F0"}};}});
+    people.eachRow((row,rowNo)=>{if(rowNo>=6&&row.getCell(9).value==="COMPÉTITEUR SÉLECTIONNÉ"){row.getCell(9).font={bold:true,color:{argb:green}};row.getCell(9).fill={type:"pattern",pattern:"solid",fgColor:{argb:"EAF7F0"}};}});
     const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="LPELIA_ROBOTICS_Registre_Candidats_"+new Date().toISOString().slice(0,10)+".xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   }catch(e){console.error(e);alert("Export Excel impossible : "+(e.message||"Erreur inconnue."));}
   finally{button.disabled=false;button.textContent=original;}
