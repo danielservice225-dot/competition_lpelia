@@ -1509,27 +1509,24 @@ updateAvailability();
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer)stop();});
   setStatus(false);
-  // Tenter le démarrage sonore à l'ouverture. Les navigateurs peuvent le bloquer.
-  const tryAutomaticStart = async () => {
-    if (timer) return;
-    try {
-      await start();
-    } catch (error) {
-      status.textContent = "Touchez la page pour activer le son";
-      console.info("Lecture automatique bloquée par le navigateur; attente d'une interaction.", error);
-    }
-  };
-  tryAutomaticStart();
+  // Aucun son au chargement : la musique démarre au premier toucher/clic sur la page.
   const activateAfterGesture = async () => {
     if (timer) return;
     try {
       await start();
+      document.removeEventListener("pointerdown", onFirstTouch);
+      document.removeEventListener("keydown", activateAfterGesture);
     } catch (error) {
       status.textContent = "Touchez Lecture pour activer le son";
     }
   };
-  document.addEventListener("pointerdown", activateAfterGesture, { once: true, passive: true });
-  document.addEventListener("keydown", activateAfterGesture, { once: true });
+  const onFirstTouch = (event) => {
+    // Le bouton du lecteur garde son propre contrôle Lecture/Pause.
+    if (player.contains(event.target)) return;
+    activateAfterGesture();
+  };
+  document.addEventListener("pointerdown", onFirstTouch, { passive: true });
+  document.addEventListener("keydown", activateAfterGesture);
 })(); 
 </script>
 
