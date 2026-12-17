@@ -1482,6 +1482,7 @@ updateAvailability();
       master=context.createGain(); master.gain.value=volume*.48; master.connect(context.destination);
     }
     await context.resume();
+    master.gain.setTargetAtTime(volume*.48,context.currentTime,.04);
     nextTime=context.currentTime+.06; step=0;
     schedule(); timer=window.setInterval(schedule,35);
     setStatus(true);
@@ -1493,7 +1494,6 @@ updateAvailability();
       const now=context.currentTime;
       master.gain.cancelScheduledValues(now);
       master.gain.setTargetAtTime(0,now,.035);
-      window.setTimeout(()=>{if(context&&master){master.gain.setTargetAtTime(volume*.48,context.currentTime,.08);}},180);
     }
     setStatus(false);
   }
