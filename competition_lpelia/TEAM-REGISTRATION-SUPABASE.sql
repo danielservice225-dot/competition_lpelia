@@ -305,3 +305,11 @@ begin
 end;
 $$;
 notify pgrst, 'reload schema';
+
+
+-- Les téléphones peuvent être partagés (parent, responsable ou téléphone familial).
+-- On conserve un index de recherche, mais pas une contrainte UNIQUE globale.
+drop index if exists public.participants_phone_normalized_uidx;
+drop index if exists public.participants_phone_unique;
+create index if not exists participants_phone_normalized_idx
+  on public.participants using btree (regexp_replace(phone, '[^0-9]', '', 'g'));
