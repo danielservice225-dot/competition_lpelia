@@ -115,18 +115,20 @@ create or replace function public.register_competition_team(
   p_added_by_admin boolean default false
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
   v_team_ref text := 'LPELIA-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   v_member jsonb;
-  v_count integer := 0;
+  v_remaining integer := 0;
   v_competitor_count integer := 0;
   v_required_competitors integer;
   v_is_competitor boolean;
   v_saved jsonb := '[]'::jsonb;
-  v_row public.participants%rowtype;
+  v_id uuid;
+  v_reference_code text;
+  v_created_at timestamptz;
   v_class public.competition_classes%rowtype;
   v_phone text;
   v_name text;
@@ -165,9 +167,11 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtext(trim(p_student_class) || '|' || trim(p_student_group)));
-  select count(*) into v_count from public.participants
-   where student_class = trim(p_student_class) and student_group = trim(p_student_group);
-  if v_count + 5 > 5 then
+  select coalesce(max(a.remaining),0) into v_remaining
+    from public.get_public_group_availability() a
+   where a.student_class = trim(p_student_class)
+     and a.student_group = trim(p_student_group);
+  if v_remaining < 5 then
     raise exception 'Ce groupe contient déjà des inscriptions et ne peut plus accueillir une équipe complète de 5 participants.';
   end if;
 
@@ -176,6 +180,9 @@ begin
     v_name := trim(coalesce(v_member->>'full_name',''));
     v_phone := trim(coalesce(v_member->>'phone',''));
     v_is_competitor := coalesce((v_member->>'is_competitor')::boolean,false);
+    v_id := gen_random_uuid();
+    v_reference_code := 'LP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
+    v_created_at := now();
 
     if char_length(v_name) < 3 or char_length(v_name) > 120 then
       raise exception 'Chaque participant doit avoir un nom complet valide (3 à 120 caractères).';
@@ -185,16 +192,18 @@ begin
     end if;
 
     insert into public.participants(
-      full_name,email,phone,student_class,student_group,equipment,added_by_admin,team_reference,team_name,is_competitor
+      id,reference_code,full_name,email,phone,student_class,student_group,equipment,
+      added_by_admin,team_reference,team_name,is_competitor,created_at
     ) values (
-      v_name,null,v_phone,trim(p_student_class),trim(p_student_group),coalesce(trim(p_equipment),''),p_added_by_admin,v_team_ref,v_team_name,v_is_competitor
-    ) returning * into v_row;
+      v_id,v_reference_code,v_name,null,v_phone,trim(p_student_class),trim(p_student_group),
+      coalesce(trim(p_equipment),''),p_added_by_admin,v_team_ref,v_team_name,v_is_competitor,v_created_at
+    );
 
     v_saved := v_saved || jsonb_build_array(jsonb_build_object(
-      'id',v_row.id,'reference_code',v_team_ref,'full_name',v_row.full_name,
-      'phone',v_row.phone,'is_competitor',v_row.is_competitor,
-      'student_class',v_row.student_class,'student_group',v_row.student_group,
-      'equipment',v_row.equipment,'created_at',v_row.created_at
+      'id',v_id,'reference_code',v_team_ref,'full_name',v_name,
+      'phone',v_phone,'is_competitor',v_is_competitor,
+      'student_class',trim(p_student_class),'student_group',trim(p_student_group),
+      'equipment',coalesce(trim(p_equipment),''),'created_at',v_created_at
     ));
   end loop;
 
@@ -208,5 +217,11 @@ begin
   );
 end;
 $$;
+
+revoke all on function public.register_competition_participant(text,text,text,text,text,text) from public, anon, authenticated;
+revoke all on function public.register_competition_team(text,text,jsonb,text,boolean) from public, anon, authenticated;
+revoke all on function public.register_competition_team(jsonb,text,text,text) from public, anon, authenticated;
+revoke all on function public.register_competition_team(text,text,text,jsonb,text,boolean) from public;
+grant execute on function public.register_competition_team(text,text,text,jsonb,text,boolean) to anon, authenticated;
 
 notify pgrst, 'reload schema';
