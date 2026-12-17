@@ -1060,6 +1060,25 @@
   #confirmation-card .summary-row { break-inside:avoid; }
   #summary-ref { font-size:17px !important; letter-spacing:.04em; }
 }
+.music-status {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  max-width: calc(100vw - 32px);
+  padding: 9px 13px;
+  border: 1px solid rgba(204, 214, 229, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 16px rgba(16, 35, 63, 0.12);
+  color: #263650;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+@media print {
+  .music-status { display: none !important; }
+}
 </style>
   <link rel="stylesheet" href="image-carousel.css">
   <script src="image-carousel.js" defer></script>
@@ -1069,6 +1088,9 @@
     <span></span><span></span><span></span><span></span><span></span><span></span>
   </div>
   <div class="christmas-background" aria-hidden="true"></div>
+  <div id="music-status" class="music-status" role="status" aria-live="polite">
+    Touchez l’écran pour lancer la musique
+  </div>
   <div class="snow-layer" aria-hidden="true">
     <span class="snowflake"></span><span class="snowflake"></span><span class="snowflake"></span>
     <span class="snowflake"></span><span class="snowflake"></span><span class="snowflake"></span>
@@ -1278,10 +1300,6 @@ document.getElementById("back-home-btn").addEventListener("click",()=>{form.rese
 updateAvailability();
 })();
 </script>
-
-  
-
-
-
+  <script src="competition-music.js" defer></script>
 </body>
 </html>
