@@ -1329,7 +1329,7 @@ document.getElementById("confirm-team-btn").addEventListener("click",async()=>{
 });
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("print-receipt-btn").addEventListener("click",()=>window.print());
-document.getElementById("back-home-btn").addEventListener("click",()=>{form.reset();document.querySelector("#registration-form .form-grid").hidden=false;document.getElementById("competitor-selection").hidden=true;populateGroups("");confirmationCard.hidden=true;registrationCard.hidden=false;updateAvailability();document.getElementById("page-title").scrollIntoView({behavior:"smooth",block:"start"});});
+document.getElementById("back-home-btn").addEventListener("click",()=>{form.reset();syncMemberFields();document.querySelector("#registration-form .form-grid").hidden=false;document.getElementById("competitor-selection").hidden=true;populateGroups("");confirmationCard.hidden=true;registrationCard.hidden=false;updateAvailability();document.getElementById("page-title").scrollIntoView({behavior:"smooth",block:"start"});});
 updateAvailability();
 })();
 </script>
