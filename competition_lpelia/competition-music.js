@@ -11,7 +11,7 @@
     {
       name: "COMPETITION MUSIC",
       label: "Écouter la musique compétition",
-      url: new URL("../COMPETITION%20MUSIC%20_%20BACKGROUND%20MUSIC%2C%20(No%20Copyright%20Music).mp3", scriptUrl).href
+      url: new URL("music/COMPETITION%20MUSIC%20_%20BACKGROUND%20MUSIC%2C%20(No%20Copyright%20Music).mp3", scriptUrl).href
     },
     {
       name: "Happy",
