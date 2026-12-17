@@ -1235,7 +1235,7 @@ body:has(#dashboard:not([hidden])) .team-members-count { padding: 7px 11px; font
 </style>
   <link rel="stylesheet" href="image-carousel.css">
   <script src="image-carousel.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script></script>
 </head>
 <body>
   <div class="christmas-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -1357,7 +1357,77 @@ addForm.addEventListener("submit",async ev=>{ev.preventDefault();const d=new For
 document.getElementById("search-input").addEventListener("input",applyFilters);document.getElementById("class-filter").addEventListener("change",applyFilters);document.getElementById("refresh-btn").addEventListener("click",()=>loadParticipants());
 document.getElementById("registrations-body").addEventListener("click",async ev=>{const b=ev.target.closest("[data-delete-key]");if(!b||!confirm("Supprimer définitivement toute cette inscription et ses cinq participants ?"))return;const team=registrations.find(t=>t.key===b.dataset.deleteKey);if(!team)return;try{const {error}=await supabase.from("participants").delete().in("id",team.ids);if(error)throw error;await loadParticipants();}catch(e){alert(e.message||"Suppression impossible.");}});
 function formatDate(v){return v?new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Abidjan"}).format(new Date(v)):"—";}
-document.getElementById("export-excel-btn").addEventListener("click",()=>{const rows=[["Référence équipe","Nom de l’équipe","Classe","Groupe","N°","Nom et prénom","Téléphone","Statut","Équipement","Date"],...registrations.flatMap(t=>t.members.map((m,i)=>[t.reference,t.teamName,t.studentClass,t.studentGroup,i+1,m.fullName,m.phone,m.isCompetitor?"COMPÉTITEUR":"PARTICIPANT",t.equipment||"",formatDate(t.createdAt)]))];if(window.XLSX){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,"Equipes");XLSX.writeFile(wb,"LPELIA_ROBOTICS_equipes.xlsx");}else{const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(";")).join("\r\n"),url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="LPELIA_ROBOTICS_equipes.csv";a.click();URL.revokeObjectURL(url);}});
+document.getElementById("export-excel-btn").addEventListener("click",async()=>{
+  const button=document.getElementById("export-excel-btn"),original=button.textContent;
+  if(!window.ExcelJS){alert("Le module Excel professionnel n'a pas pu être chargé. Vérifie ta connexion puis réessaie.");return;}
+  if(!registrations.length){alert("Aucune inscription à exporter pour le moment.");return;}
+  button.disabled=true;button.textContent="Préparation du fichier…";
+  try{
+    const workbook=new ExcelJS.Workbook();
+    workbook.creator="LPELIA ROBOTICS";workbook.subject="Registre officiel des inscriptions à la compétition";workbook.title="LPELIA ROBOTICS — Registre des candidats";workbook.created=new Date();
+    workbook.company="LPELIA ROBOTIQUE";
+    const navy="10233F",blue="246BFD",pale="EDF3FF",line="DDE4EF",muted="697386",green="16845B",white="FFFFFF",light="F6F8FC";
+    const totalCandidates=registrations.reduce((n,t)=>n+t.members.length,0);
+    const competitorCount=registrations.reduce((n,t)=>n+t.members.filter(m=>m.isCompetitor).length,0);
+    const logoResponse=await fetch("image/image.png");
+    if(!logoResponse.ok)throw new Error("Le logo du club est introuvable.");
+    const logoBuffer=await logoResponse.arrayBuffer();
+    const bytes=new Uint8Array(logoBuffer);let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    const logoId=workbook.addImage({base64:"data:image/png;base64,"+btoa(binary),extension:"png"});
+    const addBrand=(ws,endCol,title,subtitle)=>{
+      ws.mergeCells(1,1,1,endCol);ws.getCell(1,1).value="LPELIA ROBOTICS  |  REGISTRE OFFICIEL DE LA COMPÉTITION";
+      ws.getCell(1,1).font={name:"Aptos Display",size:17,bold:true,color:{argb:white}};
+      ws.getCell(1,1).fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};
+      ws.getCell(1,1).alignment={vertical:"middle",horizontal:"center"};ws.getRow(1).height=34;
+      ws.mergeCells(2,1,2,endCol);ws.getCell(2,1).value=title;
+      ws.getCell(2,1).font={name:"Aptos Display",size:15,bold:true,color:{argb:navy}};
+      ws.getCell(2,1).alignment={vertical:"middle",horizontal:"center"};ws.getRow(2).height=27;
+      ws.mergeCells(3,1,3,endCol);ws.getCell(3,1).value=subtitle;
+      ws.getCell(3,1).font={name:"Aptos",size:10,color:{argb:muted},italic:true};
+      ws.getCell(3,1).alignment={vertical:"middle",horizontal:"center"};ws.getRow(3).height=21;
+      ws.addImage(logoId,{tl:{col:0.18,row:0.12},br:{col:1.02,row:0.88}});
+      ws.views=[{state:"frozen",ySplit:5}];
+    };
+    const styleHeader=row=>{row.height=30;row.eachCell(cell=>{cell.font={name:"Aptos",bold:true,color:{argb:white},size:10};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:blue}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border={bottom:{style:"medium",color:{argb:navy}}};});};
+    const styleBody=(ws,first,last,cols)=>{for(let r=first;r<=last;r++){const row=ws.getRow(r);row.height=25;row.eachCell((cell,col)=>{cell.font={name:"Aptos",size:10,color:{argb:navy}};cell.alignment={vertical:"middle",wrapText:true};cell.border={bottom:{style:"hair",color:{argb:line}}};if(r%2===0)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:light}};if(cols?.includes(col))cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};});}};
+    // Feuille 1 : tableau de bord récapitulatif
+    const overview=workbook.addWorksheet("Vue d'ensemble",{properties:{tabColor:blue}});
+    overview.columns=[{width:27},{width:22},{width:22},{width:22},{width:22}];
+    addBrand(overview,5,"TABLEAU DE BORD DES INSCRIPTIONS","Situation consolidée — export généré le "+formatDate(new Date().toISOString()));
+    overview.mergeCells("A5:E5");overview.getCell("A5").value="INDICATEURS GÉNÉRAUX";overview.getCell("A5").font={bold:true,color:{argb:white}};overview.getCell("A5").fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};overview.getRow(5).height=24;
+    const metrics=[["ÉQUIPES INSCRITES",registrations.length],["CANDIDATS ENREGISTRÉS",totalCandidates],["COMPÉTITEURS SÉLECTIONNÉS",competitorCount],["AUTRES PARTICIPANTS",totalCandidates-competitorCount]];
+    metrics.forEach((m,i)=>{const col=i+1;overview.getCell(7,col).value=m[0];overview.getCell(7,col).font={bold:true,size:9,color:{argb:muted}};overview.getCell(8,col).value=m[1];overview.getCell(8,col).font={bold:true,size:22,color:{argb:blue}};overview.getCell(8,col).fill={type:"pattern",pattern:"solid",fgColor:{argb:pale}};overview.getCell(8,col).alignment={horizontal:"center",vertical:"middle"};overview.getCell(7,col).alignment={horizontal:"center",wrapText:true};});
+    overview.getRow(8).height=42;
+    overview.mergeCells("A11:E11");overview.getCell("A11").value="RÉPARTITION PAR CLASSE ET GROUPE";overview.getCell("A11").font={bold:true,color:{argb:white}};overview.getCell("A11").fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};
+    const sh=overview.getRow(12);["Classe","Groupe","Équipes","Candidats","Compétiteurs"].forEach((v,i)=>sh.getCell(i+1).value=v);styleHeader(sh);
+    const groupKeys=[...new Set(registrations.map(t=>t.studentClass+"|"+t.studentGroup))].sort();
+    groupKeys.forEach(key=>{const [cl,gr]=key.split("|"),teams=registrations.filter(t=>t.studentClass===cl&&t.studentGroup===gr);const row=overview.addRow([cl,gr,teams.length,teams.reduce((n,t)=>n+t.members.length,0),teams.reduce((n,t)=>n+t.members.filter(m=>m.isCompetitor).length,0)]);});
+    styleBody(overview,13,12+groupKeys.length,[1,2,3,4,5]);
+    overview.mergeCells(overview.rowCount+2,1,overview.rowCount+2,5);overview.getCell(overview.rowCount,1).value="Document confidentiel — réservé à l'administration de LPELIA ROBOTICS.";
+    overview.getCell(overview.rowCount,1).font={italic:true,size:9,color:{argb:muted}};
+    // Feuille 2 : une ligne complète par équipe
+    const teamsSheet=workbook.addWorksheet("Équipes",{properties:{tabColor:"35BD82"}});
+    const teamHeaders=["Référence équipe","Nom de l'équipe","Classe","Groupe","Participant 1 — nom","Participant 1 — téléphone","Participant 1 — statut","Participant 2 — nom","Participant 2 — téléphone","Participant 2 — statut","Participant 3 — nom","Participant 3 — téléphone","Participant 3 — statut","Participant 4 — nom","Participant 4 — téléphone","Participant 4 — statut","Participant 5 — nom","Participant 5 — téléphone","Participant 5 — statut","Équipement déclaré","Date d'inscription"];
+    teamsSheet.columns=teamHeaders.map((h,i)=>({header:h,key:"c"+i,width:i===0?23:i===1?25:i===19?30:i===20?21:(i>=4&&i<=18?(i%3===1?25:i%3===2?19:18):14)}));
+    addBrand(teamsSheet,teamHeaders.length,"REGISTRE DES ÉQUIPES","Une ligne par équipe — les cinq membres et leurs statuts sont détaillés ci-dessous.");
+    teamsSheet.getRow(5).values=teamHeaders;styleHeader(teamsSheet.getRow(5));
+    registrations.forEach(t=>{const vals=[t.reference,t.teamName,t.studentClass,t.studentGroup];for(let i=0;i<5;i++){const m=t.members[i];vals.push(m?.fullName||"",m?.phone||"",m?(m.isCompetitor?"COMPÉTITEUR":"PARTICIPANT"):"");}vals.push(t.equipment||"",formatDate(t.createdAt));teamsSheet.addRow(vals);});
+    styleBody(teamsSheet,6,5+registrations.length,[3,4,7,10,13,16,19]);
+    teamsSheet.autoFilter={from:{row:5,column:1},to:{row:5+registrations.length,column:teamHeaders.length}};
+    // Feuille 3 : base détaillée, un enregistrement par candidat
+    const people=workbook.addWorksheet("Candidats",{properties:{tabColor:"F2C84B"}});
+    const peopleHeaders=["N°","Référence équipe","Nom de l'équipe","Classe","Groupe","Nom et prénom","Téléphone","Statut","Équipement déclaré","Date d'inscription"];
+    people.columns=[{width:8},{width:23},{width:25},{width:13},{width:12},{width:30},{width:19},{width:20},{width:30},{width:21}];
+    addBrand(people,peopleHeaders.length,"FICHIER DÉTAILLÉ DES CANDIDATS","Une ligne par candidat — toutes les données individuelles disponibles dans le registre.");
+    people.getRow(5).values=peopleHeaders;styleHeader(people.getRow(5));
+    registrations.forEach(t=>t.members.forEach((m,i)=>people.addRow([i+1,t.reference,t.teamName,t.studentClass,t.studentGroup,m.fullName,m.phone,m.isCompetitor?"COMPÉTITEUR SÉLECTIONNÉ":"PARTICIPANT",t.equipment||"",formatDate(t.createdAt)])));
+    styleBody(people,6,5+totalCandidates,[1,4,5,8]);
+    people.autoFilter={from:{row:5,column:1},to:{row:5+totalCandidates,column:peopleHeaders.length}};
+    people.eachRow((row,rowNo)=>{if(rowNo>=6&&row.getCell(8).value==="COMPÉTITEUR SÉLECTIONNÉ"){row.getCell(8).font={bold:true,color:{argb:green}};row.getCell(8).fill={type:"pattern",pattern:"solid",fgColor:{argb:"EAF7F0"}};}});
+    workbook.xlsx.writeBuffer().then(buffer=>{const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="LPELIA_ROBOTICS_Registre_Candidats_"+new Date().toISOString().slice(0,10)+".xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
+  }catch(e){console.error(e);alert("Export Excel impossible : "+(e.message||"Erreur inconnue."));}
+  finally{button.disabled=false;button.textContent=original;}
+});
 document.getElementById("logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();location.replace(new URL("auth.html",location.href).href);});
 init();window.setInterval(()=>{if(!document.hidden&&!dashboard.hidden)loadParticipants(false);},30000);
 })();
