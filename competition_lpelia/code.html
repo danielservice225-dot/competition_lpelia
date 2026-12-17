@@ -1509,7 +1509,28 @@ updateAvailability();
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer)stop();});
   setStatus(false);
-})();
+  // Tenter le démarrage sonore à l'ouverture. Les navigateurs peuvent le bloquer.
+  const tryAutomaticStart = async () => {
+    if (timer) return;
+    try {
+      await start();
+    } catch (error) {
+      status.textContent = "Touchez la page pour activer le son";
+      console.info("Lecture automatique bloquée par le navigateur; attente d'une interaction.", error);
+    }
+  };
+  tryAutomaticStart();
+  const activateAfterGesture = async () => {
+    if (timer) return;
+    try {
+      await start();
+    } catch (error) {
+      status.textContent = "Touchez Lecture pour activer le son";
+    }
+  };
+  document.addEventListener("pointerdown", activateAfterGesture, { once: true, passive: true });
+  document.addEventListener("keydown", activateAfterGesture, { once: true });
+})(); 
 </script>
 
 </body>
