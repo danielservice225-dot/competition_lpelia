@@ -1111,7 +1111,7 @@
   cursor: not-allowed;
 }
 @media print {
-  .music-toggle { display: none !important; }
+  .music-toggle, .music-track-select { display: none !important; }
 }
 </style>
   <link rel="stylesheet" href="image-carousel.css">
@@ -1123,6 +1123,10 @@
   </div>
   <div class="christmas-background" aria-hidden="true"></div>
   <div id="music-player" class="music-player" aria-label="Lecteur de musique" hidden></div>
+  <select id="music-track" class="music-track-select" aria-label="Choisir la musique">
+    <option value="competition">Musique de compétition</option>
+    <option value="happy">Pharrell Williams – Happy</option>
+  </select>
   <button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">
     <span aria-hidden="true">♫</span>
     <span>Écouter la musique</span>
