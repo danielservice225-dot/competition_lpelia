@@ -54,6 +54,14 @@
     toggle.disabled = loading;
   }
 
+  function pauseWhenPageIsHidden() {
+    // Les navigateurs mobiles masquent généralement la page lorsque le téléphone
+    // est verrouillé ou que l'utilisateur quitte le navigateur.
+    if (document.visibilityState === "hidden" && !audio.paused) {
+      audio.pause();
+    }
+  }
+
   function playAudio() {
     loading = true;
     updateToggle(false);
@@ -85,8 +93,14 @@
       audio.pause();
       return;
     }
+    // Ne pas démarrer la musique si la page est déjà en arrière-plan.
+    if (document.visibilityState === "hidden") return;
     playAudio();
   });
+
+  document.addEventListener("visibilitychange", pauseWhenPageIsHidden);
+  window.addEventListener("pagehide", () => audio.pause());
+  window.addEventListener("freeze", () => audio.pause());
 
   audio.addEventListener("play", () => {
     loading = false;
