@@ -1427,6 +1427,8 @@ document.getElementById("export-excel-btn").addEventListener("click",async()=>{
     styleBody(people,6,5+totalCandidates,[1,5,6,9]);
     people.autoFilter={from:{row:5,column:1},to:{row:5+totalCandidates,column:peopleHeaders.length}};
     people.eachRow((row,rowNo)=>{if(rowNo>=6&&row.getCell(9).value==="COMPÉTITEUR SÉLECTIONNÉ"){row.getCell(9).font={bold:true,color:{argb:green}};row.getCell(9).fill={type:"pattern",pattern:"solid",fgColor:{argb:"EAF7F0"}};}});
+    // Ouvrir le classeur directement sur la liste individuelle des candidats (3e onglet).
+    workbook.views=[{activeTab:2,firstSheet:0,visibility:"visible"}];
     const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="LPELIA_ROBOTICS_Registre_Candidats_"+new Date().toISOString().slice(0,10)+".xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   }catch(e){console.error(e);alert("Export Excel impossible : "+(e.message||"Erreur inconnue."));}
   finally{button.disabled=false;button.textContent=original;}
