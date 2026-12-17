@@ -18,6 +18,12 @@
       label: "Écouter Happy",
       url: new URL("music/Pharrell%20Williams%20-%20Happy%20(Official%20Video).mp3", scriptUrl).href
     }
+  ,
+    {
+      name: "APT.",
+      label: "Écouter APT.",
+      url: new URL("music/ROSE%CC%81%20%26%20Bruno%20Mars%20-%20APT.%20(Official%20Music%20Video).mp3", scriptUrl).href
+    },
   ];
 
   // Alterne la piste à chaque chargement de la page.
