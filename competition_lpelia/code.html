@@ -1296,7 +1296,37 @@ function validateForm(){let ok=true;["studentClass","studentGroup","teamName","c
 classSelect.addEventListener("change",()=>{populateGroups(classSelect.value);clearFieldError("studentClass");clearFieldError("studentGroup");});
 form.addEventListener("input",ev=>{if(ev.target.id)clearFieldError(ev.target.id);});
 form.addEventListener("change",ev=>{if(ev.target.id)clearFieldError(ev.target.id);});
-form.addEventListener("submit",async ev=>{ev.preventDefault();globalError.hidden=true;if(!validateForm())return;const participants=Array.from({length:5},(_,i)=>({full_name:document.getElementById("member-"+(i+1)+"-name").value.trim(),phone:document.getElementById("member-"+(i+1)+"-phone").value.trim()})),teamName=document.getElementById("teamName").value.trim(),equipment=document.getElementById("equipment").value.trim();submitBtn.disabled=true;submitSpinner.hidden=false;submitArrow.hidden=true;submitLabel.textContent="Enregistrement des cinq participants...";try{const {data,error}=await supabase.rpc("register_competition_team",{p_student_class:classSelect.value,p_student_group:groupSelect.value,p_team_name:teamName,p_participants:participants,p_equipment:equipment,p_added_by_admin:false});if(error)throw error;document.getElementById("summary-team-name").textContent=data.team_name;document.getElementById("summary-ref").textContent=data.team_reference;document.getElementById("summary-class").textContent=data.student_class;document.getElementById("summary-group").textContent=data.student_group;document.getElementById("summary-date").textContent=new Date(data.created_at).toLocaleString("fr-FR");document.getElementById("summary-members").innerHTML=data.participants.map((p,i)=>'<div class="team-receipt-member"><strong>Participant '+(i+1)+' — '+escapeHtml(p.full_name)+'</strong><span>'+escapeHtml(p.phone)+'</span>'+(p.is_competitor?'<span class="competitor-badge">COMPÉTITEUR SÉLECTIONNÉ</span>':'')+'</div>').join("");const w=document.getElementById("summary-equipment-wrapper");if(data.equipment){document.getElementById("summary-equipment").textContent=data.equipment;w.hidden=false;}else w.hidden=true;registrationCard.hidden=true;confirmationCard.hidden=false;confirmationCard.scrollIntoView({behavior:"smooth",block:"center"});await updateAvailability();}catch(e){const m=String(e.message||"");globalError.textContent=m.includes("équipe complète")?"Ce groupe ne dispose plus de cinq places libres. Choisis un autre groupe.":"Impossible d’enregistrer l'équipe : "+m;globalError.hidden=false;await updateAvailability();}finally{submitBtn.disabled=false;submitSpinner.hidden=true;submitArrow.hidden=false;submitLabel.textContent="Valider l'inscription de l'équipe";}});
+const requiredCompetitors=c=>["1BT","2BT"].includes(c)?2:3;
+function showCompetitorSelection(){
+  const c=classSelect.value,n=requiredCompetitors(c),members=Array.from({length:5},(_,i)=>document.getElementById("member-"+(i+1)+"-name").value.trim());
+  document.getElementById("competitor-selection-help").textContent="Pour la classe "+c+", sélectionne exactement "+n+" compétiteur(s) parmi les cinq membres de l’équipe.";
+  document.getElementById("competitor-options").innerHTML=members.map((name,i)=>'<label class="competitor-option"><input type="checkbox" class="competitor-choice" value="'+i+'"><span>Participant '+(i+1)+' — '+escapeHtml(name)+'</span></label>').join("");
+  updateCompetitorCount();document.querySelector("#registration-form .form-grid").hidden=true;document.getElementById("competitor-selection").hidden=false;
+}
+function updateCompetitorCount(){
+  const n=requiredCompetitors(classSelect.value),count=document.querySelectorAll(".competitor-choice:checked").length;
+  document.getElementById("competitor-selection-count").textContent=count+" / "+n+" compétiteur(s) sélectionné(s)";
+  document.getElementById("confirm-team-btn").disabled=count!==n;
+  document.getElementById("competitor-selection-error").hidden=true;
+}
+document.getElementById("submit-btn").addEventListener("click",()=>{globalError.hidden=true;if(!validateForm())return;showCompetitorSelection();});
+document.getElementById("competitor-options").addEventListener("change",updateCompetitorCount);
+document.getElementById("back-to-members-btn").addEventListener("click",()=>{document.getElementById("competitor-selection").hidden=true;document.querySelector("#registration-form .form-grid").hidden=false;});
+document.getElementById("confirm-team-btn").addEventListener("click",async()=>{
+  const selected=Array.from(document.querySelectorAll(".competitor-choice:checked")).map(x=>Number(x.value)),required=requiredCompetitors(classSelect.value);
+  if(selected.length!==required){const e=document.getElementById("competitor-selection-error");e.textContent="Sélectionne exactement "+required+" compétiteur(s).";e.hidden=false;return;}
+  const participants=Array.from({length:5},(_,i)=>({full_name:document.getElementById("member-"+(i+1)+"-name").value.trim(),phone:document.getElementById("member-"+(i+1)+"-phone").value.trim(),is_competitor:selected.includes(i)})),teamName=document.getElementById("teamName").value.trim(),equipment=document.getElementById("equipment").value.trim();
+  const btn=document.getElementById("confirm-team-btn");btn.disabled=true;btn.textContent="Enregistrement...";
+  try{
+    const {data,error}=await supabase.rpc("register_competition_team",{p_student_class:classSelect.value,p_student_group:groupSelect.value,p_team_name:teamName,p_participants:participants,p_equipment:equipment,p_added_by_admin:false});
+    if(error)throw error;
+    document.getElementById("summary-team-name").textContent=data.team_name;document.getElementById("summary-ref").textContent=data.team_reference;document.getElementById("summary-class").textContent=data.student_class;document.getElementById("summary-group").textContent=data.student_group;document.getElementById("summary-date").textContent=new Date(data.created_at).toLocaleString("fr-FR");
+    document.getElementById("summary-members").innerHTML=data.participants.map((p,i)=>'<div class="team-receipt-member"><strong>Participant '+(i+1)+' — '+escapeHtml(p.full_name)+'</strong><span>'+escapeHtml(p.phone)+'</span>'+(p.is_competitor?'<span class="competitor-badge">COMPÉTITEUR SÉLECTIONNÉ</span>':'')+'</div>').join("");
+    const w=document.getElementById("summary-equipment-wrapper");if(data.equipment){document.getElementById("summary-equipment").textContent=data.equipment;w.hidden=false;}else w.hidden=true;
+    registrationCard.hidden=true;confirmationCard.hidden=false;confirmationCard.scrollIntoView({behavior:"smooth",block:"center"});await updateAvailability();
+  }catch(e){const m=String(e.message||"");const el=document.getElementById("competitor-selection-error");el.textContent=m.includes("équipe complète")?"Ce groupe ne dispose plus de cinq places libres. Choisis un autre groupe.":"Impossible d’enregistrer l’équipe : "+m;el.hidden=false;await updateAvailability();}
+  finally{btn.disabled=false;btn.textContent="Confirmer les compétiteurs";}
+});
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 document.getElementById("print-receipt-btn").addEventListener("click",()=>window.print());
 document.getElementById("back-home-btn").addEventListener("click",()=>{form.reset();document.querySelector("#registration-form .form-grid").hidden=false;document.getElementById("competitor-selection").hidden=true;populateGroups("");confirmationCard.hidden=true;registrationCard.hidden=false;updateAvailability();document.getElementById("page-title").scrollIntoView({behavior:"smooth",block:"start"});});
