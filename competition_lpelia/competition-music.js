@@ -1,8 +1,9 @@
 (() => {
-  const status = document.getElementById("music-status");
-  if (!status) return;
+  const toggle = document.getElementById("music-toggle");
+  if (!toggle) return;
   if (!window.AudioContext && !window.webkitAudioContext) {
-    status.textContent = "La musique n’est pas prise en charge par ce navigateur";
+    toggle.disabled = true;
+    toggle.lastElementChild.textContent = "Audio non pris en charge";
     return;
   }
 
@@ -24,6 +25,12 @@
   let stopTapCount = 0;
 
   const frequencyForMidi = (note) => 440 * 2 ** ((note - 69) / 12);
+
+  function updateToggle(playing) {
+    toggle.setAttribute("aria-pressed", String(playing));
+    toggle.setAttribute("aria-label", playing ? "Arrêter la musique" : "Lancer la musique");
+    toggle.lastElementChild.textContent = playing ? "Arrêter la musique" : "Lancer la musique";
+  }
 
   function playTone(frequency, start, duration, volume, type = "sine") {
     const oscillator = audioContext.createOscillator();
@@ -85,12 +92,12 @@
       step = 0;
       active = true;
       stopTapCount = 0;
-      status.textContent = "Musique activée · touchez 3 fois pour arrêter";
+      updateToggle(true);
       playStep();
       stepTimer = window.setInterval(playStep, stepDuration * 1000);
     } catch (error) {
       active = false;
-      status.textContent = "Impossible de lancer la musique";
+      updateToggle(false);
       console.error("Impossible de lancer la musique de compétition.", error);
       if (audioContext) {
         await audioContext.close();
@@ -106,7 +113,7 @@
     active = false;
     stopTapCount = 0;
     window.clearInterval(stepTimer);
-    status.textContent = "Musique désactivée · touchez pour relancer";
+    updateToggle(false);
 
     if (audioContext) {
       const contextToClose = audioContext;
@@ -117,7 +124,9 @@
     }
   }
 
-  function handleInteraction() {
+  function handleInteraction(event) {
+    if (toggle.contains(event.target)) return;
+
     if (!active) {
       void startMusic();
       return;
@@ -127,10 +136,20 @@
     if (stopTapCount >= 3) stopMusic();
   }
 
+  toggle.addEventListener("click", () => {
+    if (starting) return;
+    if (active) {
+      stopMusic();
+    } else {
+      void startMusic();
+    }
+  });
+  updateToggle(false);
+
   if ("PointerEvent" in window) {
     document.addEventListener("pointerdown", (event) => {
       if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0)) return;
-      handleInteraction();
+      handleInteraction(event);
     }, { capture: true });
   } else {
     document.addEventListener("click", handleInteraction, { capture: true });

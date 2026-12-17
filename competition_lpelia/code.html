@@ -1060,24 +1060,40 @@
   #confirmation-card .summary-row { break-inside:avoid; }
   #summary-ref { font-size:17px !important; letter-spacing:.04em; }
 }
-.music-status {
+.music-toggle {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 30;
-  max-width: calc(100vw - 32px);
-  padding: 9px 13px;
-  border: 1px solid rgba(204, 214, 229, 0.9);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 4px 16px rgba(16, 35, 63, 0.12);
-  color: #263650;
-  font-size: 12px;
-  font-weight: 600;
-  pointer-events: none;
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  box-shadow: 0 6px 18px rgba(36, 107, 253, 0.24);
+  color: #fff;
+  font: 700 13px "DM Sans", Arial, sans-serif;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+.music-toggle:hover {
+  background: var(--blue-dark);
+  transform: translateY(-1px);
+}
+.music-toggle:focus-visible {
+  outline: 3px solid rgba(36, 107, 253, 0.35);
+  outline-offset: 3px;
+}
+.music-toggle:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
 }
 @media print {
-  .music-status { display: none !important; }
+  .music-toggle { display: none !important; }
 }
 </style>
   <link rel="stylesheet" href="image-carousel.css">
@@ -1088,9 +1104,10 @@
     <span></span><span></span><span></span><span></span><span></span><span></span>
   </div>
   <div class="christmas-background" aria-hidden="true"></div>
-  <div id="music-status" class="music-status" role="status" aria-live="polite">
-    Touchez l’écran pour lancer la musique
-  </div>
+  <button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">
+    <span aria-hidden="true">♫</span>
+    <span>Lancer la musique</span>
+  </button>
   <div class="snow-layer" aria-hidden="true">
     <span class="snowflake"></span><span class="snowflake"></span><span class="snowflake"></span>
     <span class="snowflake"></span><span class="snowflake"></span><span class="snowflake"></span>
