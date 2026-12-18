@@ -1242,7 +1242,7 @@ body:has(#dashboard:not([hidden])) .team-members-count { padding: 7px 11px; font
 .team-edit-member{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8faff}
 .team-edit-member h3{margin:0 0 12px;color:var(--navy);font:800 14px "Manrope",sans-serif}
 .team-edit-member .field{margin-bottom:10px}
-.team-edit-member input[type="text"],.team-edit-member input[type="tel"]{height:44px}
+.team-edit-member input[type="text"],.team-edit-member input[type="tel"],.team-edit-member input[type="email"]{height:44px}
 .team-edit-check{display:flex;align-items:center;gap:8px;color:#505c70;font-size:12px;font-weight:600}
 .team-edit-check input{width:17px;height:17px;flex:0 0 17px;accent-color:var(--blue)}
 .team-edit-feedback{min-height:20px;margin:12px 0;color:var(--error);font-size:13px}
@@ -1387,7 +1387,7 @@ let registrations=[],availability=[];
 const dashboard=document.getElementById("dashboard"),addForm=document.getElementById("add-participant-form"),newClass=document.getElementById("new-class"),newGroup=document.getElementById("new-group"),addFeedback=document.getElementById("add-feedback");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function loadAvailability(){const {data,error}=await supabase.rpc("get_public_group_availability");if(error)throw error;availability=data||[];}
-async function loadParticipants(showError=true){try{const [{data,error}]=await Promise.all([supabase.from("participants").select("id,reference_code,team_reference,team_name,full_name,phone,is_competitor,student_class,student_group,equipment,created_at,added_by_admin").order("created_at",{ascending:false}),loadAvailability()]);if(error)throw error;const map=new Map();(data||[]).forEach(x=>{const key=x.team_reference||("LEGACY-"+x.reference_code);if(!map.has(key))map.set(key,{key,reference:x.team_reference||x.reference_code,teamName:x.team_name||"",studentClass:x.student_class,studentGroup:x.student_group,equipment:x.equipment,createdAt:x.created_at,addedByAdmin:x.added_by_admin===true,members:[],ids:[]});const team=map.get(key);team.members.push({id:x.id,referenceCode:x.reference_code||"",fullName:x.full_name,phone:x.phone,isCompetitor:x.is_competitor===true});team.ids.push(x.id);});registrations=Array.from(map.values()).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));render();}catch(e){if(showError)alert("Chargement impossible : "+(e.message||"Erreur Supabase."));else console.error(e);}}
+async function loadParticipants(showError=true){try{const [{data,error}]=await Promise.all([supabase.from("participants").select("id,reference_code,team_reference,team_name,full_name,phone,email,is_competitor,student_class,student_group,equipment,created_at,added_by_admin").order("created_at",{ascending:false}),loadAvailability()]);if(error)throw error;const map=new Map();(data||[]).forEach(x=>{const key=x.team_reference||("LEGACY-"+x.reference_code);if(!map.has(key))map.set(key,{key,reference:x.team_reference||x.reference_code,teamName:x.team_name||"",studentClass:x.student_class,studentGroup:x.student_group,equipment:x.equipment,createdAt:x.created_at,addedByAdmin:x.added_by_admin===true,members:[],ids:[]});const team=map.get(key);team.members.push({id:x.id,referenceCode:x.reference_code||"",fullName:x.full_name,phone:x.phone,email:x.email||"",isCompetitor:x.is_competitor===true});team.ids.push(x.id);});registrations=Array.from(map.values()).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));render();}catch(e){if(showError)alert("Chargement impossible : "+(e.message||"Erreur Supabase."));else console.error(e);}}
 function render(){const candidates=registrations.reduce((n,t)=>n+t.members.length,0),teams=registrations.length,slots=availability.reduce((n,x)=>n+Number(x.capacity||5),0),remaining=availability.reduce((n,x)=>n+Number(x.remaining||0),0);const cards=['<div class="stat-card"><span>Équipes / inscriptions</span><strong>'+teams+'</strong><small>'+candidates+' participant(s) au total</small></div>','<div class="stat-card"><span>Places restantes</span><strong>'+remaining+'</strong><small>sur '+slots+' places</small></div>'];availability.forEach(x=>cards.push('<div class="stat-card"><span>'+esc(x.student_class)+' · '+esc(x.student_group)+'</span><strong>'+x.registered_count+'/5</strong><small>'+x.remaining+' place(s) restante(s)</small></div>'));document.getElementById("stats").innerHTML=cards.join("");document.getElementById("dashboard-subtitle").textContent=teams+" inscription(s) affichée(s) · "+candidates+" participant(s)";applyFilters();}
 function applyFilters(){const q=document.getElementById("search-input").value.trim().toLowerCase(),c=document.getElementById("class-filter").value,items=registrations.filter(t=>(!c||t.studentClass===c)&&(!q||[t.reference,t.teamName,t.studentClass,t.studentGroup,t.equipment,...t.members.flatMap(m=>[m.fullName,m.phone])].join(" ").toLowerCase().includes(q))),body=document.getElementById("registrations-body");if(!items.length){body.innerHTML='<tr class="empty-row"><td colspan="7">Aucune inscription trouvée</td></tr>';return;}body.innerHTML=items.map(t=>'<tr><td>'+esc(t.reference)+'</td><td>'+esc(t.teamName)+'</td><td>'+esc(t.studentClass)+'</td><td>'+esc(t.studentGroup)+'</td><td><details class="team-members-details"><summary><span class="team-members-count">'+t.members.length+' / 5 participants</span> — Voir les informations</summary>'+t.members.map((m,i)=>'<div class="team-member-line"><strong>Participant '+(i+1)+' : '+esc(m.fullName)+'</strong><br>'+esc(m.phone)+(m.isCompetitor?'<br><span class="competitor-badge">COMPÉTITEUR SÉLECTIONNÉ</span>':'')+'</div>').join("")+'</details></td><td>'+esc(new Date(t.createdAt).toLocaleString("fr-FR"))+'</td><td><div class="dashboard-actions"><button class="secondary-btn" type="button" data-edit-key="'+esc(t.key)+'">Modifier</button><button class="row-delete" type="button" data-delete-key="'+esc(t.key)+'">Supprimer</button></div></td></tr>').join("");}
 function populateGroups(c){newGroup.innerHTML="";const gs=GROUPS_BY_CLASS[c]||[];newGroup.disabled=!gs.length;newGroup.add(new Option(gs.length?"Sélectionner":"Choisir une classe",""));gs.forEach(g=>{const row=availability.find(x=>x.student_class===c&&x.student_group===g),remaining=row?Number(row.remaining):5,o=new Option(remaining<2?g+" — moins de 2 places":g+" — "+remaining+" place(s) disponible(s)",g);o.disabled=remaining<2;newGroup.add(o);});}
@@ -1417,7 +1417,7 @@ function openTeamEditor(team){
     card.innerHTML='<h3>Participant '+(i+1)+(m?'':' — place disponible')+'</h3>'+
       '<input type="hidden" data-edit-id value="'+esc(m?.id||"")+'">'+
       '<div class="field"><label>Nom et prénom</label><input type="text" data-edit-name maxlength="120" value="'+esc(m?.fullName||"")+'" placeholder="Nom complet"></div>'+
-      '<div class="field"><label>Téléphone</label><input type="tel" data-edit-phone maxlength="30" value="'+esc(m?.phone||"")+'" placeholder="07 00 00 00 00"></div>'+
+      '<div class="field"><label>Téléphone</label><input type="tel" data-edit-phone maxlength="30" value="'+esc(m?.phone||"")+'" placeholder="07 00 00 00 00"></div>'+'<div class="field"><label>E-mail (facultatif)</label><input type="email" data-edit-email maxlength="254" value="'+esc(m?.email||"")+'" placeholder="nom@exemple.com"></div>'+
       '<label class="team-edit-check"><input type="checkbox" data-edit-competitor '+(m?.isCompetitor?'checked':'')+'> Sélectionner comme compétiteur</label>'+
       (m?'<label class="team-edit-check team-edit-remove"><input type="checkbox" data-edit-remove> Supprimer ce participant</label>':'');
     editMembers.appendChild(card);
@@ -1436,13 +1436,14 @@ editForm.addEventListener("submit",async ev=>{
     if(id&&card.querySelector("[data-edit-remove]")?.checked)continue;
     const full_name=card.querySelector("[data-edit-name]").value.trim();
     const phone=card.querySelector("[data-edit-phone]").value.trim();
+    const email=card.querySelector("[data-edit-email]").value.trim();
     const is_competitor=card.querySelector("[data-edit-competitor]").checked;
-    if(!full_name&&!phone&&!is_competitor)continue;
-    if(full_name.length<3||phone.replace(/\D/g,"").length<8||phone.length>30){
+    if(!full_name&&!phone&&!email&&!is_competitor)continue;
+    if(full_name.length<3||phone.replace(/\D/g,"").length<8||phone.length>30||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))){
       editFeedback.textContent="Chaque participant renseigné doit avoir un nom valide et un téléphone valide.";
       return;
     }
-    const member={full_name,phone,is_competitor};
+    const member={full_name,phone,email,is_competitor};
     if(id)member.id=id;
     members.push(member);
   }
